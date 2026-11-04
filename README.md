@@ -1,0 +1,125 @@
+# Atlas Drill
+
+[Português](#português) · [English](#english)
+
+![Atlas Drill, separador Today / Today tab](docs/screenshot.png)
+
+---
+
+## Português
+
+### O que é
+
+**Atlas Drill** é uma aplicação web para aprender os **197 países**: onde ficam no mapa, as bandeiras e as capitais. Usa **repetição espaçada**: o que acertas volta cada vez mais tarde, o que falhas volta logo. É um único ficheiro HTML, sem contas, sem servidor e sem internet depois de aberto. A interface está em **português (PT)** e **inglês (EN)**, com um botão no cabeçalho para trocar. Aceita respostas em português e em inglês, mesmo com pequenos erros de escrita.
+
+### Jogar online
+
+👉 **<https://cappuccino27-c.github.io/atlas-drill-geography/>**
+
+### Descarregar e usar no PC
+
+1. Vai a [**Releases**](https://github.com/Cappuccino27-C/atlas-drill-geography/releases) e descarrega `atlas-drill.html`.
+2. Abre o ficheiro com **duplo clique**. Abre no teu browser e **funciona offline**: o mapa, as bandeiras e as fontes vão dentro do próprio ficheiro.
+
+### Onde fica o progresso
+
+O progresso fica guardado **apenas no teu browser, neste computador** (`localStorage`). Não há contas, servidor nem pedidos de rede: ninguém mais o vê. Por isso:
+
+- se limpares os dados do browser, perdes o progresso;
+- o ficheiro online e o ficheiro descarregado **não partilham** progresso (são origens diferentes para o browser).
+
+No separador **Progress** tens **Exportar progresso** (descarrega um `.json` com a data no nome) e **Importar progresso** (escolhes o `.json`, a app valida-o, pede confirmação e substitui o estado). Serve de cópia de segurança e para passar o progresso para outro PC ou para a versão online.
+
+### Funcionalidades
+
+- **Today**: a revisão do dia, o próximo grupo para aprender e as tuas confusões, num só ecrã.
+- **Percurso de 17 grupos** de países vizinhos (9 a 14 cada), para aprender por ordem ou saltar para qualquer um.
+- **Map / Flags / Capitals / Mega**: clicar no mapa, identificar bandeiras, adivinhar capitais, ou percorrer uma região inteira de memória (Mega).
+- **Study**: explora o mapa, pesquisa países e capitais, vê vizinhos e bandeiras parecidas, com modo de autoteste.
+- **Progress**: níveis por competência e por grupo, mapa do que sabes, melhores resultados, confusões frequentes.
+- **Modo Extreme**: uma só tentativa, respostas escritas, sem cores nem dicas.
+
+### Compilar a partir do código
+
+Precisas de **Node 20 ou superior**.
+
+```bash
+npm ci
+npm run build     # gera dist/atlas-drill.html
+npm test          # testes de ponta a ponta com Playwright (npx playwright install chromium, na primeira vez)
+```
+
+O `build` gera os dados dos países (`build-data.js`), empacota o código com esbuild e junta tudo, com as fontes e os ícones, no `template.html`.
+
+### Licença e créditos dos dados
+
+O código é **MIT** (ver [LICENSE](LICENSE)). Os dados e as bibliotecas mantêm as licenças originais, descritas em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
+
+- países, capitais e traduções: [mledoze/countries](https://github.com/mledoze/countries) (pacote `world-countries`), **ODbL 1.0**, com atribuição;
+- mapa: [Natural Earth](https://www.naturalearthdata.com/) (domínio público) através de `world-atlas` (ISC);
+- bandeiras: `country-flag-icons` (MIT); mapas e interação: d3 e topojson (ISC);
+- fontes Barlow Condensed, Public Sans e JetBrains Mono: SIL OFL 1.1.
+
+### Autor
+
+**Renato Teixeira**
+
+---
+
+## English
+
+### What it is
+
+**Atlas Drill** is a web app for learning all **197 countries**: where they are on the map, their flags and their capitals. It uses **spaced repetition**: what you get right comes back later and later, what you miss comes back soon. It is a single HTML file, with no accounts, no server, and no internet needed once it is open. The interface is in **English (EN)** and **Portuguese (PT)**, with a switch in the header. Answers are accepted in English or Portuguese, even with small typos.
+
+### Play online
+
+👉 **<https://cappuccino27-c.github.io/atlas-drill-geography/>**
+
+### Download and use on your computer
+
+1. Go to [**Releases**](https://github.com/Cappuccino27-C/atlas-drill-geography/releases) and download `atlas-drill.html`.
+2. **Double-click** the file. It opens in your browser and **works offline**: the map, flags and fonts are inside the file itself.
+
+### Where your progress is stored
+
+Your progress is saved **only in your browser, on this computer** (`localStorage`). There are no accounts, no server and no network requests: nobody else can see it. So:
+
+- if you clear your browser data, you lose your progress;
+- the online version and the downloaded file **do not share** progress (the browser treats them as different origins).
+
+On the **Progress** tab you will find **Export progress** (downloads a `.json` with the date in its name) and **Import progress** (pick the `.json`, the app validates it, asks for confirmation and replaces the state). Use it as a backup, or to move your progress to another PC or to the online version.
+
+### Features
+
+- **Today**: the day's review, the next group to learn and your mix-ups, all on one screen.
+- **A path of 17 groups** of neighbouring countries (9 to 14 each): learn them in order or jump to any of them.
+- **Map / Flags / Capitals / Mega**: click on the map, identify flags, guess capitals, or go through a whole region from memory (Mega).
+- **Study**: explore the map, search countries and capitals, see neighbours and look-alike flags, with a self-test mode.
+- **Progress**: levels per skill and per group, a map of what you know, best runs, frequent mix-ups.
+- **Extreme mode**: one try only, typed answers, no colours and no hints.
+
+### Build from source
+
+You need **Node 20 or newer**.
+
+```bash
+npm ci
+npm run build     # produces dist/atlas-drill.html
+npm test          # end-to-end tests with Playwright (run npx playwright install chromium the first time)
+```
+
+The build generates the country data (`build-data.js`), bundles the code with esbuild and puts everything, with the fonts and icons, into `template.html`.
+
+### License and data credits
+
+The code is **MIT** (see [LICENSE](LICENSE)). The data and libraries keep their original licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
+
+- countries, capitals and translations: [mledoze/countries](https://github.com/mledoze/countries) (`world-countries` package), **ODbL 1.0**, attribution required;
+- map: [Natural Earth](https://www.naturalearthdata.com/) (public domain) via `world-atlas` (ISC);
+- flags: `country-flag-icons` (MIT); map and interaction: d3 and topojson (ISC);
+- fonts Barlow Condensed, Public Sans and JetBrains Mono: SIL OFL 1.1.
+
+### Author
+
+**Renato Teixeira**

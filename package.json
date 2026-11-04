@@ -1,0 +1,32 @@
+{
+  "name": "atlas-drill-geography",
+  "version": "1.0.0",
+  "description": "Learn every country, flag and capital: map drills, spaced repetition, works offline in one HTML file.",
+  "private": true,
+  "license": "MIT",
+  "author": "Renato Teixeira",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test tests/app.test.js",
+    "screenshot": "node scripts/screenshot.js"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/public-sans": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "country-flag-icons": "^1.6.20",
+    "d3-geo": "^3.1.2",
+    "d3-selection": "^3.0.0",
+    "d3-transition": "^3.0.1",
+    "d3-zoom": "^3.0.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.64.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "world-countries": "^5.1.0"
+  }
+}

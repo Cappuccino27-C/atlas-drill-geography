@@ -1,0 +1,8 @@
+node_modules
+dist
+data.json
+app.js
+bundle.js
+# not part of the repository: source archive and test output
+*.zip
+test-results

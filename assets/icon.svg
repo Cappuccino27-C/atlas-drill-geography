@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1D2128"/>
+      <stop offset="1" stop-color="#15171C"/>
+    </linearGradient>
+    <clipPath id="globe"><circle cx="512" cy="512" r="300"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g fill="none" stroke="#6C9BF2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="512" cy="512" r="300" stroke-width="40"/>
+    <g clip-path="url(#globe)" stroke-width="26">
+      <ellipse cx="512" cy="512" rx="128" ry="300"/>
+      <line x1="512" y1="200" x2="512" y2="824"/>
+      <line x1="200" y1="512" x2="824" y2="512"/>
+      <path d="M232 372 Q512 432 792 372"/>
+      <path d="M232 652 Q512 592 792 652"/>
+    </g>
+  </g>
+  <g transform="translate(700 330)">
+    <path d="M0 -118 C-66 -118 -112 -70 -112 -10 C-112 66 0 150 0 150 C0 150 112 66 112 -10 C112 -70 66 -118 0 -118 Z" fill="#6C9BF2" stroke="#15171C" stroke-width="34" paint-order="stroke"/>
+    <circle cx="0" cy="-12" r="38" fill="#15171C"/>
+  </g>
+</svg>
