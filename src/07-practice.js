@@ -11,32 +11,67 @@ const modeKey = tab => ({ map: 'mapMode', flags: 'flagMode', caps: 'capMode' }[t
 function answerAllowed(tab, mode) { return !(mode === 'find' || mode === 'all' || mode === 'c2f'); }
 function effectiveAnswer(tab, mode) { if (!answerAllowed(tab, mode)) return null; return P.extreme ? 'type' : P.answer; }
 
-function controlsHTML(tab) {
-  const mode = P[modeKey(tab)];
-  const skill = skillOf(tab);
-  const pl = pool(P.region); const m = pl.filter(c => mastered(skill, c.code)).length;
-  const ans = effectiveAnswer(tab, mode);
-  return `<div class="controls">
-    <label class="field"><span class="label">${esc(t('ctl.region'))}</span>
-      ${regionSelect('regionSel', P.region)}</label>
-    <div class="field"><span class="label">${esc(t('ctl.mode'))}</span><div class="seg" id="modeSeg">${MODES[tab].map(x => `<button type="button" data-v="${x.id}" aria-pressed="${x.id === mode}">${esc(modeLabel(x.id))}</button>`).join('')}</div></div>
-    ${ans ? `<div class="field"><span class="label">${esc(t('ctl.answer'))}</span><div class="seg" id="ansSeg">
-      <button type="button" data-v="choice" aria-pressed="${ans === 'choice'}" ${P.extreme ? `disabled title="${esc(t('ctl.typedOnly'))}"` : ''}>${esc(t('ctl.choose'))}</button>
-      <button type="button" data-v="type" aria-pressed="${ans === 'type'}">${esc(t('ctl.type'))}</button></div></div>` : ''}
-    ${mode === 'all' ? '' : `<div class="field"><span class="label">${esc(t('ctl.round'))}</span><div class="seg" id="sizeSeg">
-      <button type="button" data-v="all" aria-pressed="${P.size === 'all'}">${esc(t('ctl.all', { n: pl.length }))}</button>
-      <button type="button" data-v="weak" aria-pressed="${P.size === 'weak'}">${esc(t('ctl.weakest'))}</button>
-      <button type="button" data-v="due" aria-pressed="${P.size === 'due'}">${esc(t('ctl.due'))} (${pl.filter(c => { const st = stat(skill, c.code); return st && st.n && st.due <= Date.now(); }).length})</button></div></div>`}
-    <div class="field"><span class="label">${esc(t('ctl.difficulty'))}</span><label class="switch"><input type="checkbox" id="extremeChk" ${P.extreme ? 'checked' : ''}><span class="knob"></span>${esc(mode === 'all' ? t('ctl.finalTest') : t('ctl.extreme'))}</label></div>
-    <div class="mastery-mini">${esc(t('ctl.knownHere'))}<br><b>${m} / ${pl.length}</b></div>
-  </div>`;
+/* ---------- PRACTICE: choose a subject (or Mega), a region and a mode, then start ---------- */
+let moreOpen = false; // "More options" starts folded; it stays open while the learner is changing things
+const isDue = (skill, code) => { const st = stat(skill, code); return !!(st && st.n && st.due <= Date.now()); };
+function renderPractice() {
+  const sub = P.subject;
+  if (!session || session.tab !== sub) return renderSetup(sub);
+  if (sub === 'mega') return renderMega();
+  return sub === 'map' ? renderMapRound() : renderQuizRound(sub);
 }
-function bindControls(tab) {
-  $('#regionSel').onchange = e => { setPref('region', e.target.value); endSession(true); render(); };
-  $('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPref(modeKey(tab), b.dataset.v); endSession(true); render(); };
-  if ($('#ansSeg')) $('#ansSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; setPref('answer', b.dataset.v); endSession(true); render(); };
-  const ss = $('#sizeSeg'); if (ss) ss.onclick = e => { const b = e.target.closest('button'); if (!b) return; setPref('size', b.dataset.v); endSession(true); render(); };
-  $('#extremeChk').onchange = e => { setPref('extreme', e.target.checked); endSession(true); render(); };
+function startRound(sub) { moreOpen = false; if (sub === 'mega') megaStart(); else { newSession(sub); render(); } window.scrollTo(0, 0); }
+// The options that apply to this subject and mode: the fields for "More options" and the one-line summary
+function setupOptions(sub, mode, pl) {
+  const fields = [], sum = [];
+  const onOff = (label, on) => t('opt.state', { x: label, v: t(on ? 'opt.on' : 'opt.off') });
+  const seg = (id, label, items) => fields.push(`<div class="field"><span class="label">${esc(label)}</span><div class="seg" id="${id}">${items.map(x => `<button type="button" data-v="${x.v}" aria-pressed="${x.on}" ${x.off ? `disabled title="${esc(x.off)}"` : ''}>${esc(x.label)}</button>`).join('')}</div></div>`);
+  if (sub !== 'mega') {
+    const skill = skillOf(sub), ans = effectiveAnswer(sub, mode);
+    if (ans) {
+      seg('ansSeg', t('ctl.answer'), [{ v: 'choice', on: ans === 'choice', label: t('ctl.choose'), off: P.extreme ? t('ctl.typedOnly') : '' }, { v: 'type', on: ans === 'type', label: t('ctl.type') }]);
+      sum.push(ans === 'type' ? t('ctl.type') : t('ctl.choose'));
+    }
+    if (mode !== 'all') {
+      const sizes = [{ v: 'all', label: t('ctl.all', { n: pl.length }) }, { v: 'weak', label: t('ctl.weakest') }, { v: 'due', label: `${t('ctl.due')} (${pl.filter(c => isDue(skill, c.code)).length})` }];
+      seg('sizeSeg', t('ctl.round'), sizes.map(x => ({ ...x, on: P.size === x.v })));
+      sum.push((sizes.find(x => x.v === P.size) || sizes[0]).label);
+    }
+  } else {
+    fields.push(`<div class="field"><span class="label">${esc(t('mega.steps'))}</span><label class="switch"><input type="checkbox" id="megaMapChk" ${P.megaMap ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('mega.alsoMap'))}</label></div>`);
+    sum.push(onOff(t('mega.alsoMapShort'), P.megaMap));
+  }
+  const hard = mode === 'all' ? t('ctl.finalTest') : t('ctl.extreme');
+  fields.push(`<div class="field"><span class="label">${esc(t('ctl.difficulty'))}</span><label class="switch"><input type="checkbox" id="extremeChk" ${P.extreme ? 'checked' : ''}><span class="knob"></span>${esc(hard)}</label></div>`);
+  sum.push(onOff(hard, P.extreme));
+  return { fields: fields.join(''), summary: sum.join(' · ') };
+}
+function renderSetup(sub) {
+  const mega = sub === 'mega', mode = mega ? null : P[modeKey(sub)], pl = pool(P.region);
+  const opts = setupOptions(sub, mode, pl);
+  const subject = s => `<button type="button" class="subject ${s === 'mega' ? 'wide' : ''}" data-v="${s}" aria-pressed="${s === sub}">${esc(t('tab.' + s))}${s === 'mega' ? ` <small>${esc(t('mega.tag'))}</small>` : ''}</button>`;
+  const desc = mega ? megaDesc() : `${esc(P.extreme ? modeDescX(mode) : modeDesc(mode))}${sub === 'map' ? '' : ' ' + esc(t('quiz.after'))}`;
+  const side = mega ? `${esc(t('mega.inRegion'))}: <b>${pl.length}</b>` : `${esc(t('ctl.knownHere'))}: <b>${pl.filter(c => mastered(skillOf(sub), c.code)).length} / ${pl.length}</b>`;
+  view.innerHTML = `<div class="setup"><section class="card setupcard">
+      <div class="subjects" id="subjectSeg" role="group" aria-label="${esc(t('ctl.subject'))}">${[...SUBJECTS, 'mega'].map(subject).join('')}</div>
+      <label class="field"><span class="label">${esc(t('ctl.region'))}</span>${regionSelect('regionSel', P.region)}</label>
+      ${mega ? '' : `<div class="field"><span class="label">${esc(t('ctl.mode'))}</span><div class="seg" id="modeSeg">${MODES[sub].map(x => `<button type="button" data-v="${x.id}" aria-pressed="${x.id === mode}">${esc(modeLabel(x.id))}</button>`).join('')}</div></div>`}
+      <p class="muted setupdesc">${desc}</p>
+      <button class="btn primary big" id="startBtn">${esc(t('btn.start'))}</button>
+      <details class="more" id="moreOpts" ${moreOpen ? 'open' : ''}><summary><span class="moretitle">${esc(t('opt.more'))}</span><span class="optsum" id="optSum">${esc(opts.summary)}</span></summary><div class="morebody">${opts.fields}</div></details>
+    </section>
+    <div><div class="maphost side" id="mapHost"></div><div class="sidecap">${side}</div></div></div>`;
+  const set = (k, v) => { setPref(k, v); render(); };
+  const onSeg = (id, key) => { const el = $(id); if (el) el.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) set(key, b.dataset.v); }; };
+  onSeg('#subjectSeg', 'subject'); if (!mega) onSeg('#modeSeg', modeKey(sub)); onSeg('#ansSeg', 'answer'); onSeg('#sizeSeg', 'size');
+  $('#regionSel').onchange = e => set('region', e.target.value);
+  $('#extremeChk').onchange = e => set('extreme', e.target.checked);
+  if (mega) $('#megaMapChk').onchange = e => set('megaMap', e.target.checked);
+  $('#moreOpts').ontoggle = e => { moreOpen = e.target.open; };
+  WM.mount($('#mapHost'), { hover: false });
+  WM.setRegion(P.region); WM.clear(); WM.fitRegion();
+  $('#startBtn').onclick = () => startRound(sub);
+  $('#startBtn').focus({ preventScroll: true });
 }
 
 /* ---------- round engine ---------- */
@@ -92,20 +127,19 @@ function resultsHTML() {
 }
 function doneButtons() {
   const retry = session.mode === 'all' ? '' : (session.misses.length ? `<button class="btn primary" id="retryBtn">${esc(t('res.retry', { n: session.misses.length }))}</button>` : '');
-  return `<div class="actions">${retry}<button class="btn ${retry ? '' : 'primary'}" id="againBtn">${esc(t('res.newRound'))}</button></div>`;
+  return `<div class="actions">${retry}<button class="btn ${retry ? '' : 'primary'}" id="againBtn">${esc(t('res.newRound'))}</button><button class="btn" id="setupBtn">${esc(t('res.change'))}</button></div>`;
 }
 function bindDone(tab) {
   const r = $('#retryBtn'); if (r) r.onclick = () => { newSession(tab, shuffle(session.misses)); render(); };
-  $('#againBtn').onclick = () => { newSession(tab); render(); };
+  $('#againBtn').onclick = () => startRound(tab);
+  $('#setupBtn').onclick = () => endSession();
 }
 
-/* ---------- MAP TAB ---------- */
-function renderMapTab() {
+/* ---------- MAP ROUNDS ---------- */
+function renderMapRound() {
   const mode = P.mapMode;
   let bar = '', below = '';
-  if (!session || session.tab !== 'map') {
-    bar = `<div class="q"><div class="ask">${esc(modeLabel(mode))} · ${esc(regionLabel(P.region))}</div><div class="desc">${esc(P.extreme ? modeDescX(mode) : modeDesc(mode))}</div></div><div class="actions"><button class="btn primary big" id="startBtn">${esc(t('btn.start'))}</button></div>`;
-  } else if (session.phase === 'done') {
+  if (session.phase === 'done') {
     bar = `<div class="q">${resultsHTML()}</div>${doneButtons()}`;
   } else if (mode === 'all') {
     bar = `<div class="q"><div class="ask">${esc(P.region === 'World' ? t('all.ask') : t('all.askIn', { r: regionLabel(P.region) }))}</div><div class="note" id="note">${esc(session.extreme ? t('all.noteX') : t('all.note'))}</div></div>${counters()}<div class="actions">${session.extreme ? '' : `<button class="btn" id="hintBtn">${esc(t('btn.hint'))}</button>`}<button class="btn danger" id="giveUpBtn">${esc(t('btn.giveUp'))}</button></div>`;
@@ -118,11 +152,9 @@ function renderMapTab() {
       ? `<div class="typebar"><input id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('ph.countryName'))}" aria-label="${esc(t('aria.country'))}"><button class="btn primary" id="submitBtn">${esc(t('btn.check'))}</button></div>`
       : `<div class="choices" id="choices"></div>`;
   }
-  view.innerHTML = controlsHTML('map') + `<div class="bar">${bar}</div><div class="maphost full" id="mapHost"></div>${below}`;
-  bindControls('map');
+  view.innerHTML = `<div class="bar">${bar}</div><div class="maphost full" id="mapHost"></div>${below}`;
   WM.mount($('#mapHost'), { onClick: (session && session.phase === 'run' && mode === 'find') ? onMapClick : null, hover: false });
   WM.setRegion(P.region);
-  const st = $('#startBtn'); if (st) { WM.clear(); WM.fitRegion(); st.onclick = () => { newSession('map'); render(); }; st.focus(); return; }
   if (session.phase === 'done') {
     bindDone('map');
     if (session.mode === 'all') { for (const code of session.queue) WM.set(code, session.found.has(code) ? 's-good' : 's-bad'); }
@@ -208,7 +240,7 @@ function runNameAll() {
     s.found.add(code); inp.value = '';
     if (!s.extreme) WM.set(code, 's-good');
     note(`✓ ${esc(cn(BY[code]))}`, 'good');
-    const cn = document.querySelector('.counters b'); if (cn) cn.textContent = `${s.found.size}/${s.queue.length}`;
+    const count = document.querySelector('.counters b'); if (count) count.textContent = `${s.found.size}/${s.queue.length}`;
     if (s.hint && s.hint.code === code) { s.hint = null; $('#hintBox').hidden = true; }
     if (s.found.size === s.queue.length) finish();
   };
@@ -285,13 +317,11 @@ function resolve(c, ok, extra) {
   else if (nb) nb.focus();
 }
 
-/* ---------- FLAGS & CAPITALS TABS ---------- */
-function renderQuizTab(tab) {
+/* ---------- FLAGS & CAPITALS ROUNDS ---------- */
+function renderQuizRound(tab) {
   const mode = P[modeKey(tab)];
   let card = '';
-  if (!session || session.tab !== tab) {
-    card = `<div class="ask">${esc(modeLabel(mode))} · ${esc(regionLabel(P.region))}</div><div class="big">${esc(tab === 'flags' ? t('tab.flags') : t('tab.caps'))}</div><p class="desc muted">${esc(P.extreme ? modeDescX(mode) : modeDesc(mode))} ${esc(t('quiz.after'))}</p><button class="btn primary big" id="startBtn">${esc(t('btn.start'))}</button>`;
-  } else if (session.phase === 'done') {
+  if (session.phase === 'done') {
     card = resultsHTML() + `<div style="margin-top:14px">${doneButtons()}</div>`;
   } else {
     const c = current(); const typed = session.answer === 'type';
@@ -305,11 +335,9 @@ function renderQuizTab(tab) {
       : `<div class="choices" id="choices"></div>`;
     card = `<div class="cardtop"><div></div>${counters()}</div>${q}${input}<div class="note" id="note" style="margin-top:10px"></div><div id="reveal"></div><div class="actions" style="margin-top:12px"><button class="btn" id="skipBtn">${esc(t('btn.showMe'))}</button><button class="btn danger" id="endBtn">${esc(t('btn.end'))}</button></div>`;
   }
-  view.innerHTML = controlsHTML(tab) + `<div class="quiz"><div class="card" id="qcard">${card}</div><div><div class="maphost side" id="mapHost"></div><div class="sidecap" id="sidecap">${esc(regionLabel(P.region))}</div></div></div>`;
-  bindControls(tab);
+  view.innerHTML = `<div class="quiz"><div class="card" id="qcard">${card}</div><div><div class="maphost side" id="mapHost"></div><div class="sidecap" id="sidecap">${esc(regionLabel(P.region))}</div></div></div>`;
   WM.mount($('#mapHost'), { hover: false });
   WM.setRegion(P.region); WM.clear();
-  const st = $('#startBtn'); if (st) { WM.fitRegion(); st.onclick = () => { newSession(tab); render(); }; st.focus(); return; }
   if (session.phase === 'done') {
     WM.fitRegion();
     for (const code of session.queue) WM.set(code, session.misses.includes(code) ? 's-bad' : 's-good');

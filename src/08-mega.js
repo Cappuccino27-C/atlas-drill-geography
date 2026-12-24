@@ -13,35 +13,26 @@ function megaCounters() {
   const s = session; const done = Object.values(s.done);
   return `<div class="counters"><span>${esc(t('c.countries'))}<b id="mCount">${done.length}/${s.queue.length}</b></span><span>${esc(t('c.capitals'))}<b id="mCap">${done.filter(d => d.cap).length}</b></span><span>${esc(t('c.flags'))}<b id="mFlag">${done.filter(d => d.flag).length}</b></span><span>${esc(t('c.time'))}<b id="clock">${fmtTime(Date.now() - s.t0)}</b></span></div>`;
 }
+function megaDesc() {
+  const steps = [t('mega.s1'), t('mega.s2'), t('mega.s3')].concat(P.megaMap ? [t('mega.s4')] : []);
+  return `${esc(t('mega.desc1'))} ${steps.map((x, i) => `<b>${i + 1}.</b> ${esc(x)}`).join(' ')}. ${esc(t('mega.desc2'))} ${esc(P.extreme ? t('mega.descX') : t('mega.descN'))}`;
+}
 function renderMega() {
-  const s = session && session.tab === 'mega' ? session : null;
-  const pl = pool(P.region);
-  const controls = `<div class="controls">
-    <label class="field"><span class="label">${esc(t('ctl.region'))}</span>${regionSelect('regionSel', P.region)}</label>
-    <div class="field"><span class="label">${esc(t('mega.steps'))}</span><label class="switch"><input type="checkbox" id="megaMapChk" ${P.megaMap ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('mega.alsoMap'))}</label></div>
-    <div class="field"><span class="label">${esc(t('ctl.difficulty'))}</span><label class="switch"><input type="checkbox" id="extremeChk" ${P.extreme ? 'checked' : ''}><span class="knob"></span>${esc(t('ctl.extreme'))}</label></div>
-    <div class="mastery-mini">${esc(t('mega.inRegion'))}<br><b>${pl.length}</b></div></div>`;
+  const s = session;
   let bar, below = '';
-  if (!s) {
-    const steps = [t('mega.s1'), t('mega.s2'), t('mega.s3')].concat(P.megaMap ? [t('mega.s4')] : []);
-    bar = `<div class="q"><div class="ask">${esc(t('tab.mega'))} · ${esc(regionLabel(P.region))}</div><div class="desc">${esc(t('mega.desc1'))} ${steps.map((x, i) => `<b>${i + 1}.</b> ${esc(x)}`).join(' ')}. ${esc(t('mega.desc2'))} ${esc(P.extreme ? t('mega.descX') : t('mega.descN'))}</div></div><div class="actions"><button class="btn primary big" id="startBtn">${esc(t('btn.start'))}</button></div>`;
-  } else if (s.phase === 'done') {
-    bar = `<div class="q">${megaResults()}</div><div class="actions"><button class="btn primary" id="againBtn">${esc(t('res.newRound'))}</button></div>`;
+  if (s.phase === 'done') {
+    bar = `<div class="q">${megaResults()}</div><div class="actions"><button class="btn primary" id="againBtn">${esc(t('res.newRound'))}</button><button class="btn" id="setupBtn">${esc(t('res.change'))}</button></div>`;
   } else {
     bar = `<div class="q" id="megaQ"></div>${megaCounters()}<div class="actions">${session.extreme ? '' : `<button class="btn" id="hintBtn">${esc(t('btn.hint'))}</button>`}<button class="btn danger" id="giveUpBtn">${esc(t('btn.finish'))}</button></div>`;
     below = `<div id="megaInput"></div>`;
   }
-  view.innerHTML = controls + `<div class="bar">${bar}</div><div class="maphost full" id="mapHost"></div>${below}`;
-  $('#regionSel').onchange = e => { setPref('region', e.target.value); endSession(true); render(); };
-  $('#extremeChk').onchange = e => { setPref('extreme', e.target.checked); endSession(true); render(); };
-  $('#megaMapChk').onchange = e => { setPref('megaMap', e.target.checked); endSession(true); render(); };
-  WM.mount($('#mapHost'), { onClick: s && s.phase === 'run' ? megaMapClick : null });
+  view.innerHTML = `<div class="bar">${bar}</div><div class="maphost full" id="mapHost"></div>${below}`;
+  WM.mount($('#mapHost'), { onClick: s.phase === 'run' ? megaMapClick : null });
   WM.setRegion(P.region);
-  if (!s) { WM.clear(); WM.fitRegion(); $('#startBtn').onclick = megaStart; $('#startBtn').focus(); return; }
   if (s.phase === 'done') {
     WM.clear();
     for (const code of s.queue) { const d = s.done[code]; WM.set(code, d ? megaClass(d) : 's-bad'); }
-    $('#againBtn').onclick = megaStart; return;
+    $('#againBtn').onclick = () => startRound('mega'); $('#setupBtn').onclick = () => endSession(); return;
   }
   if (!s.started) { WM.clear(); WM.fitRegion(); s.started = true; }
   megaRepaint();

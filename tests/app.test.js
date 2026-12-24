@@ -7,24 +7,13 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const { URL, playLearn } = require('./helpers');
+const { openPage, playLearn } = require('./helpers');
 
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser.close(); });
 
-// A fresh page (empty localStorage) that records console errors and every request that is not file:/data:
-async function openApp(width, locale = 'en-GB') {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, locale, acceptDownloads: true });
-  const page = await context.newPage();
-  const errors = [], requests = [];
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('request', r => { const u = r.url(); if (!/^(file|data|about|blob):/.test(u)) requests.push(u); });
-  await page.goto(URL);
-  await page.waitForSelector('#learnBtn');
-  return { context, page, errors, requests };
-}
+const openApp = (width, locale) => openPage(browser, { width, locale });
 const readStore = page => page.evaluate(() => JSON.parse(localStorage.getItem('atlas-drill-v1') || 'null'));
 const withoutUpdated = s => { const c = JSON.parse(JSON.stringify(s)); delete c.updated; return c; };
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -33,11 +22,13 @@ for (const width of [1280, 400]) {
   describe(`at ${width}px`, () => {
     test('opens from file:// with no console errors and no network requests', async () => {
       const { context, page, errors, requests } = await openApp(width);
-      assert.equal(await page.locator('#tabs .tab').count(), 7);
+      assert.equal(await page.locator('#tabs .tab').count(), 4);
       assert.equal(await page.textContent('#syncState'), 'Saved in this browser');
       const fonts = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')); });
       assert.ok(fonts.includes('Public Sans') && fonts.includes('Barlow Condensed'), 'embedded fonts load: ' + fonts);
-      for (const tab of ['map', 'flags', 'caps', 'mega', 'explore', 'progress', 'today']) { await page.click(`[data-tab="${tab}"]`); await page.waitForTimeout(150); }
+      await page.click('[data-tab="practice"]');
+      for (const subject of ['map', 'flags', 'caps', 'mega']) { await page.click(`#subjectSeg [data-v="${subject}"]`); await page.waitForTimeout(150); }
+      for (const tab of ['explore', 'progress', 'today']) { await page.click(`[data-tab="${tab}"]`); await page.waitForTimeout(150); }
       assert.ok(await noOverflow(page), 'no horizontal scroll');
       assert.deepEqual(errors, []);
       assert.deepEqual(requests, []);

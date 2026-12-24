@@ -2,7 +2,7 @@
 
 [Português](#português) · [English](#english)
 
-![Atlas Drill, separador Today / Today tab](docs/screenshot.png)
+![Atlas Drill, separador Hoje / Today tab](docs/screenshot.png)
 
 ---
 
@@ -28,16 +28,16 @@ O progresso fica guardado **apenas no teu browser, neste computador** (`localSto
 - se limpares os dados do browser, perdes o progresso;
 - o ficheiro online e o ficheiro descarregado **não partilham** progresso (são origens diferentes para o browser).
 
-No separador **Progress** tens **Exportar progresso** (descarrega um `.json` com a data no nome) e **Importar progresso** (escolhes o `.json`, a app valida-o, pede confirmação e substitui o estado). Serve de cópia de segurança e para passar o progresso para outro PC ou para a versão online.
+No fim do separador **Progresso** tens **Exportar progresso** (descarrega um `.json` com a data no nome) e **Importar progresso** (escolhes o `.json`, a app valida-o, pede confirmação e substitui o estado). Serve de cópia de segurança e para passar o progresso para outro PC ou para a versão online.
 
 ### Funcionalidades
 
-- **Today**: a revisão do dia, o próximo grupo para aprender e as tuas confusões, num só ecrã.
+- **Hoje**: uma só ação em destaque, a revisão do dia ou o próximo grupo para aprender. Por baixo ficam o percurso, as tuas confusões e as armadilhas clássicas.
 - **Percurso de 17 grupos** de países vizinhos (9 a 14 cada), para aprender por ordem ou saltar para qualquer um.
-- **Map / Flags / Capitals / Mega**: clicar no mapa, identificar bandeiras, adivinhar capitais, ou percorrer uma região inteira de memória (Mega).
-- **Study**: explora o mapa, pesquisa países e capitais, vê vizinhos e bandeiras parecidas, com modo de autoteste.
-- **Progress**: níveis por competência e por grupo, mapa do que sabes, melhores resultados, confusões frequentes.
-- **Modo Extreme**: uma só tentativa, respostas escritas, sem cores nem dicas.
+- **Praticar**: escolhes Mapa, Bandeiras, Capitais ou Mega (uma região inteira de memória), a região e o modo. O tipo de resposta, o tamanho da ronda e a dificuldade ficam em "Mais opções".
+- **Explorar**: explora o mapa, pesquisa países e capitais, vê vizinhos e bandeiras parecidas, com modo de autoteste.
+- **Progresso**: níveis por competência e por grupo, mapa do que sabes, melhores resultados, confusões frequentes.
+- **Modo Extremo**: uma só tentativa, respostas escritas, sem cores nem dicas.
 
 ### Compilar a partir do código
 
@@ -88,14 +88,14 @@ Your progress is saved **only in your browser, on this computer** (`localStorage
 - if you clear your browser data, you lose your progress;
 - the online version and the downloaded file **do not share** progress (the browser treats them as different origins).
 
-On the **Progress** tab you will find **Export progress** (downloads a `.json` with the date in its name) and **Import progress** (pick the `.json`, the app validates it, asks for confirmation and replaces the state). Use it as a backup, or to move your progress to another PC or to the online version.
+At the end of the **Progress** tab you will find **Export progress** (downloads a `.json` with the date in its name) and **Import progress** (pick the `.json`, the app validates it, asks for confirmation and replaces the state). Use it as a backup, or to move your progress to another PC or to the online version.
 
 ### Features
 
-- **Today**: the day's review, the next group to learn and your mix-ups, all on one screen.
+- **Today**: a single highlighted action, the day's review or the next group to learn. Below it are the path, your mix-ups and the classic traps.
 - **A path of 17 groups** of neighbouring countries (9 to 14 each): learn them in order or jump to any of them.
-- **Map / Flags / Capitals / Mega**: click on the map, identify flags, guess capitals, or go through a whole region from memory (Mega).
-- **Study**: explore the map, search countries and capitals, see neighbours and look-alike flags, with a self-test mode.
+- **Practice**: choose Map, Flags, Capitals or Mega (a whole region from memory), then the region and the mode. Answer type, round size and difficulty are under "More options".
+- **Explore**: explore the map, search countries and capitals, see neighbours and look-alike flags, with a self-test mode.
 - **Progress**: levels per skill and per group, a map of what you know, best runs, frequent mix-ups.
 - **Extreme mode**: one try only, typed answers, no colours and no hints.
 

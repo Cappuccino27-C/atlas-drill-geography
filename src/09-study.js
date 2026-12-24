@@ -1,5 +1,5 @@
 
-/* ---------- STUDY: browse, look things up ---------- */
+/* ---------- EXPLORE: browse, look things up ---------- */
 let selected = null, query = '';
 function renderExplore() {
   const pl = pool(P.region);

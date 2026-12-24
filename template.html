@@ -58,7 +58,9 @@ button{cursor:pointer}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .langsw{margin-bottom:8px}
 .langsw button{min-width:34px}
-@media (max-width:640px){.tabs{margin-left:0;width:100%;order:2}.langsw{order:1;margin-left:auto}.tab{font-size:14px;padding-inline:6px}}
+@media (max-width:640px){.top{gap:4px 12px}.brand{flex-direction:column;gap:3px;padding-bottom:8px}.tabs{margin-left:0;width:100%;order:2;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between}.langsw{order:1;margin-left:auto}.tab{font-size:17px;letter-spacing:.03em;padding-inline:4px}}
+body.playing .tabs,body.playing .langsw{display:none}
+#view > .bar,#view > .quiz:first-child{margin-top:14px}
 
 /* controls */
 .controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;padding-block:14px}
@@ -76,8 +78,6 @@ select.sel{appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csv
 .switch input:checked + .knob{background:var(--bad)}
 .switch input:checked + .knob::after{transform:translateX(12px)}
 .switch input:focus-visible + .knob{outline:2px solid var(--accent);outline-offset:2px}
-.mastery-mini{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;line-height:1.3}
-.mastery-mini b{color:var(--ink);font-weight:500}
 
 /* prompt bar */
 .bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px 10px 0 0;border-bottom:0;padding:12px 16px;min-height:72px}
@@ -131,6 +131,8 @@ select.sel{appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csv
 .maplegend{position:absolute;left:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:12px}
 .maplegend span{display:inline-flex;align-items:center;gap:5px}
 .maplegend i{width:11px;height:11px;border-radius:3px;display:inline-block;border:1px solid var(--stroke)}
+/* phone: the legend goes under the map, so it covers neither the countries nor the zoom buttons */
+@media (max-width:640px){.maphost.full .mapframe:has(.maplegend:not([hidden])){aspect-ratio:auto;max-height:none}.mapframe:has(.maplegend:not([hidden])) svg{height:auto;aspect-ratio:1000/680}.maplegend{position:static;border-width:1px 0 0;border-radius:0;background:var(--panel)}.mapframe:has(.maplegend:not([hidden])) .zoomctl{top:10px;bottom:auto}}
 
 /* typing strip */
 .typebar{display:flex;gap:8px;margin-top:10px}
@@ -165,13 +167,37 @@ dl.kv dd .small{font-weight:400}
 .todayhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-block:18px 14px}
 .h1{font-family:var(--display);font-weight:700;font-size:44px;line-height:1;letter-spacing:.03em;text-transform:uppercase;margin:2px 0 0}
 .counters.big3 b{font-size:22px}
-.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
-@media (max-width:900px){.tgrid{grid-template-columns:1fr}}
-.tcard{display:flex;flex-direction:column;gap:8px}
-.tcard.hot{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
-.tcard h3{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;margin:0;text-wrap:balance}
-.tcard p{margin:0}
-.tcard .actions{margin-top:auto;padding-top:6px}
+.card.hero{display:flex;flex-direction:column;gap:10px;padding:20px;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
+.hero h2{font-family:var(--display);font-weight:700;font-size:36px;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;margin:0;text-wrap:balance}
+.hero p{margin:0;max-width:70ch}
+.hero .meter{margin-top:0;max-width:420px}
+.hero .actions{padding-top:4px}
+.xrow{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.xrow .btn{flex:none}
+.pathmore{margin-top:8px}
+@media (max-width:640px){.card.hero{padding:16px}.hero h2{font-size:32px}.hero .btn.big{width:100%}.pathmore{width:100%}}
+/* practice: setup */
+.setup{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start;padding-top:18px}
+@media (max-width:860px){.setup{grid-template-columns:1fr;gap:14px;padding-top:12px}}
+.setupcard{display:flex;flex-direction:column;gap:14px}
+@media (max-width:640px){.card.setupcard{padding:14px;gap:12px}.setupcard .seg button{padding-inline:9px}}
+.subjects{display:flex;flex-wrap:wrap;gap:6px}
+.subject{flex:1 1 0;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:9px 4px;min-height:44px;font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:.03em;text-transform:uppercase;line-height:1.1;color:var(--muted)}
+.subject:hover{color:var(--ink)}
+.subject[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.subject.wide{flex:1 0 100%}
+.subject small{font-family:var(--body);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;margin-left:6px}
+.setupcard select.sel{width:100%}
+.setupcard .seg{align-self:flex-start}
+.setupdesc{margin:0}
+.more{border-top:1px solid var(--line);padding-top:12px}
+.more summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.moretitle{font-weight:600;font-size:14px}
+.moretitle::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.more[open] .moretitle::after{transform:translateY(1px) rotate(225deg)}
+.optsum{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.morebody{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding-top:12px}
 .step{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .flagstrip{display:flex;flex-wrap:wrap;gap:4px}
@@ -268,9 +294,10 @@ dl.kv dd{margin:0;font-weight:600}
 
 /* progress */
 .stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media (max-width:640px){.stats3{grid-template-columns:1fr}}
 .stat .num{font-family:var(--display);font-weight:700;font-size:44px;line-height:1}
 .stat .num small{font-size:20px;color:var(--muted);font-weight:600}
+@media (max-width:640px){.stats3{grid-template-columns:1fr;gap:8px}.stat{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 14px}.stat .num{font-size:28px}.stat .num small{font-size:16px}.stat .meter{grid-column:1/-1;margin-top:6px}.stat .sidecap{grid-column:1/-1;margin-top:4px}}
+.resetbox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);width:100%}
 .meter{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--panel2);margin-top:10px}
 .meter i{display:block;height:100%}
 .meter .g{background:var(--good)} .meter .y{background:var(--ok)} .meter .r{background:var(--bad)}
@@ -280,6 +307,7 @@ dl.kv dd{margin:0;font-weight:600}
 .rtable .meter{margin-top:0;min-width:70px}
 .rtable .fr{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .tablewrap{overflow-x:auto}
+@media (max-width:640px){.card.tablewrap{padding:8px}.rtable th{letter-spacing:.04em;padding-inline:5px}.rtable td{padding-inline:5px}.rtable .meter{min-width:48px}}
 .section{margin-top:22px}
 .section > h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;font-size:22px;margin:0 0 10px}
 .confirm{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -293,11 +321,8 @@ dl.kv dd{margin:0;font-weight:600}
     <div class="brand">Atlas Drill <small id="syncState"></small></div>
     <nav class="tabs" role="tablist" id="tabs">
       <button class="tab" role="tab" data-tab="today"><span data-i18n="tab.today">Today</span> <span class="badge" id="dueBadge" hidden></span></button>
-      <button class="tab" role="tab" data-tab="map" data-i18n="tab.map">Map</button>
-      <button class="tab" role="tab" data-tab="flags" data-i18n="tab.flags">Flags</button>
-      <button class="tab" role="tab" data-tab="caps" data-i18n="tab.caps">Capitals</button>
-      <button class="tab" role="tab" data-tab="mega" data-i18n="tab.mega">Mega</button>
-      <button class="tab" role="tab" data-tab="explore" data-i18n="tab.explore">Study</button>
+      <button class="tab" role="tab" data-tab="practice" data-i18n="tab.practice">Practice</button>
+      <button class="tab" role="tab" data-tab="explore" data-i18n="tab.explore">Explore</button>
       <button class="tab" role="tab" data-tab="progress" data-i18n="tab.progress">Progress</button>
     </nav>
     <div class="seg langsw" id="langSw" role="group" aria-label="Language / Idioma"><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="pt" aria-pressed="false">PT</button></div>
