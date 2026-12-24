@@ -1,6 +1,6 @@
 {
   "name": "atlas-drill-geography",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Learn every country, flag and capital: map drills, spaced repetition, works offline in one HTML file.",
   "private": true,
   "license": "MIT",

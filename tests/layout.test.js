@@ -230,6 +230,32 @@ for (const size of SIZES) {
       });
     }
 
+    test('a wrong typed answer sent with Enter shows the right one, and waits for a second Enter', async () => {
+      const { context, page, errors, requests } = await openPage(browser, size);
+      await page.click('[data-tab="practice"]');
+      for (const [subject, mode] of [['map', 'name'], ['flags', 'f2c'], ['caps', 'c2cap'], ['caps', 'cap2c']]) for (const extreme of [false, true]) {
+        const what = [subject, mode, extreme ? 'extreme' : ''].join(' ');
+        await seg(page, '#subjectSeg', subject); await page.selectOption('#regionSel', 'South America'); await seg(page, '#modeSeg', mode);
+        await page.click('#moreOpts summary'); await setSwitch(page, '#extremeChk', extreme);
+        if (!extreme) await seg(page, '#ansSeg', 'type');
+        await page.click('#startBtn');
+        const c = mode === 'name' ? BY_CODE.get(await page.getAttribute('.mapframe .s-target', 'data-c'))
+          : mode === 'f2c' ? BY_FLAG.get(await page.getAttribute('img.flagbig', 'src'))
+          : await page.textContent('.bar .big, #qcard .big').then(b => [...BY_CODE.values()].find(x => (mode === 'c2cap' ? x.name : x.caps[0]) === b.trim()));
+        const other = BY_NAME.get(c.name === 'Brazil' ? 'Chile' : 'Brazil');
+        for (let tries = extreme ? 1 : 2; tries > 0; tries--) { await page.fill('#typeIn', mode === 'c2cap' ? other.caps[0] : other.name); await page.press('#typeIn', 'Enter'); }
+        await page.waitForTimeout(150);
+        assert.match(await page.textContent('.counters b'), /^1\//, 'still on the same question: ' + what);
+        assert.ok(await page.isVisible('#nextBtn'), 'waits for Next: ' + what);
+        assert.ok((await page.textContent('#view')).includes(mode === 'c2cap' ? c.caps[0] : c.name), 'shows the right answer: ' + what);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => /^2\//.test(document.querySelector('.counters b').textContent)); // one question, not two
+        await page.click('#endBtn'); await page.click('#setupBtn');
+      }
+      clean(errors, requests);
+      await context.close();
+    });
+
     test('mega: plays with and without the map step, and in Extreme', async () => {
       const { context, page, errors, requests } = await openPage(browser, size);
       await page.click('[data-tab="practice"]'); await seg(page, '#subjectSeg', 'mega');

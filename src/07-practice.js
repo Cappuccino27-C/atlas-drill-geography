@@ -224,6 +224,7 @@ function nextQ() {
   render();
 }
 document.addEventListener('keydown', e => {
+  if (e.defaultPrevented) return; // the answer box already used this key: do not also read it as "Next"
   if (!session || session.phase !== 'run' || session.mode === 'mega' || session.tab === 'today') return;
   if (session.locked && (e.key === 'Enter' || e.key === ' ') && document.activeElement?.id !== 'typeIn') { e.preventDefault(); nextQ(); return; }
   if (!session.locked && /^[1-4]$/.test(e.key) && document.activeElement?.tagName !== 'INPUT') { const b = document.querySelectorAll('#choices .choice')[+e.key - 1]; if (b) b.click(); }
