@@ -12,13 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check that this tag has release notes
+        run: test -s "release-notes/$GITHUB_REF_NAME.md"
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
+      # A failing test stops the job here, so nothing is published
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - name: Create the release with atlas-drill.html attached
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/atlas-drill.html --title "Atlas Drill $GITHUB_REF_NAME" --generate-notes
+        # The first line of the notes file ("# Title") is the release title; the rest is the text
+        run: |
+          notes="release-notes/$GITHUB_REF_NAME.md"
+          title="$(head -n 1 "$notes" | sed 's/^# *//')"
+          tail -n +2 "$notes" > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/atlas-drill.html --title "$title" --notes-file notes.md

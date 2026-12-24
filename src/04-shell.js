@@ -12,6 +12,7 @@ $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   endSession(true); clearDataMsg(); setPref('tab', b.dataset.tab); render(); window.scrollTo(0, 0);
 });
+const goMega = region => goTab('practice', { subject: 'mega', region });
 function goTab(tab, patch = {}) { endSession(true); clearDataMsg(); for (const [k, v] of Object.entries(patch)) setPref(k, v); setPref('tab', tab); render(); window.scrollTo(0, 0); }
 
 /* ---------- language ---------- */
@@ -32,11 +33,11 @@ $('#langSw').addEventListener('click', e => { const b = e.target.closest('button
 
 function render() {
   tabButtons(); clearInterval(timerInt);
+  document.body.classList.toggle('playing', !!session && session.phase === 'run'); // a round shows only the game and its exit
   const tab = P.tab;
+  if (tab !== 'practice') moreOpen = false;
   if (tab === 'today') return session && session.tab === 'today' ? renderCardSession() : renderToday();
-  if (tab === 'map') return renderMapTab();
-  if (tab === 'flags' || tab === 'caps') return renderQuizTab(tab);
-  if (tab === 'mega') return renderMega();
+  if (tab === 'practice') return renderPractice();
   if (tab === 'explore') return renderExplore();
   if (tab === 'progress') return renderProgress();
   setPref('tab', 'today'); return renderToday();

@@ -218,7 +218,7 @@ function renderCardResults() {
     <div class="actions" style="margin-top:16px">${next}${s.kind !== 'review' && due ? `<button class="btn" id="revBtn">${esc(t('res.reviewDue', { n: due }))}</button>` : ''}<button class="btn" id="homeBtn">${esc(t('res.home'))}</button></div></div>`;
   const b = id => $(id);
   if (b('#moreBtn')) b('#moreBtn').onclick = () => startLearn(GROUP_BY[s.group]);
-  if (b('#megaBtn')) b('#megaBtn').onclick = () => goTab('mega', { region: 'g:' + s.group });
+  if (b('#megaBtn')) b('#megaBtn').onclick = () => goMega('g:' + s.group);
   if (b('#revBtn')) b('#revBtn').onclick = startReview;
   if (b('#againBtn')) b('#againBtn').onclick = s.kind === 'traps' ? startTraps : startMistakes;
   b('#homeBtn').onclick = () => endSession();

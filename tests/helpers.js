@@ -49,5 +49,19 @@ async function playLearn(page, groupId) {
   throw new Error('The Learn session did not reach the results screen');
 }
 
+// A fresh page that records console errors and every request that is not file:/data:
+// store: progress already in the browser (localStorage) before the app opens
+async function openPage(browser, { width = 1280, height = 900, locale = 'en-GB', store, colorScheme } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, locale, colorScheme, acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [], requests = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('request', r => { const u = r.url(); if (!/^(file|data|about|blob):/.test(u)) requests.push(u); });
+  await page.goto(URL);
+  if (store) { await page.evaluate(s => localStorage.setItem('atlas-drill-v1', JSON.stringify(s)), store); await page.reload(); }
+  await page.waitForSelector(store ? '#view *' : '#learnBtn');
+  return { context, page, errors, requests };
+}
 
-module.exports = { URL, playLearn };
+module.exports = { URL, openPage, playLearn, BY_NAME, BY_FLAG, BY_CODE };

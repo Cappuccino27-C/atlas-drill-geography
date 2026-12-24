@@ -105,12 +105,16 @@ function replaceStore(next) {
 }
 
 /* ---------- preferences ---------- */
-const P_DEFAULT = { tab: 'today', region: 'Europe', mapMode: 'find', flagMode: 'f2c', capMode: 'c2cap', answer: 'type', extreme: false, size: 'all', progSkill: 'map', hideCaps: false, megaMap: false };
+const P_DEFAULT = { tab: 'today', subject: 'map', region: 'Europe', mapMode: 'find', flagMode: 'f2c', capMode: 'c2cap', answer: 'type', extreme: false, size: 'all', progSkill: 'map', hideCaps: false, megaMap: false };
 const P = {};
+const SUBJECTS = ['map', 'flags', 'caps']; // Practice also offers 'mega', which mixes them
 function loadPrefs() {
   for (const k of Object.keys(P)) delete P[k];
   Object.assign(P, P_DEFAULT, store.prefs);
   if (!store.prefs.v2) { P.tab = 'today'; P.answer = 'type'; P.v2 = true; }
+  // v1.0.0 had one tab per subject: open its equivalent in Practice
+  if (SUBJECTS.includes(P.tab) || P.tab === 'mega') { P.subject = P.tab; P.tab = 'practice'; }
+  if (!SUBJECTS.includes(P.subject) && P.subject !== 'mega') P.subject = P_DEFAULT.subject;
   LANG = P.lang === 'pt' || P.lang === 'en' ? P.lang : detectLang(); // first visit: follow the browser language
 }
 loadPrefs();

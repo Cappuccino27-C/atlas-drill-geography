@@ -28,6 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # A failing test stops the job here, so nothing is published
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - name: Publish the single HTML file as index.html
         run: |
           mkdir _site
