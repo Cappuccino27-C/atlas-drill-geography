@@ -6,7 +6,7 @@ function meter3(gs) {
   const t = gs.total || 1;
   return `<div class="meter"><i class="g" style="width:${100 * gs.known / t}%"></i><i class="y" style="width:${100 * (gs.learned - gs.known) / t}%"></i><i class="r" style="width:${100 * (gs.seen - gs.learned) / t}%"></i></div>`;
 }
-const relMeter = g => { const r = religionStat(g); return `<div class="relmeter"><span class="muted small">${esc(t('tab.rel'))} <b>${r.learned}/${r.total}</b></span>${meter3(r)}</div>`; };
+const expMeters = g => activeExpansions().map(sk => { const r = skillStat(g, sk); return `<div class="expmeter"><span class="muted small">${esc(t('tab.' + sk))} <b>${r.learned}/${r.total}</b></span>${meter3(r)}</div>`; }).join('');
 const STATUS_CLASS = { new: 'pill', progress: 'pill m2', learned: 'pill m3', known: 'pill m4' };
 const statusPill = status => `<span class="${STATUS_CLASS[status]}">${esc(t('status.' + status))}</span>`;
 let pathOpen = false; // the learning path shows the current group and the next two until it is opened
@@ -28,7 +28,7 @@ function renderToday() {
       <div class="actions"><button class="btn primary big" id="revBtn">${esc(t('today.rev.btn'))}${due > 40 ? ' (40)' : ''}</button></div>`
     : `<div class="step">${esc(t('today.learn'))}</div><h2>${esc(gname(g))}</h2>
       ${flagStrip(g.codes, c => !store.intro[c], 22)}
-      ${meter3(gs)}${P.religion ? relMeter(g) : ''}
+      ${meter3(gs)}${expMeters(g)}
       <p class="muted">${esc(t('today.learn.p', { a: gs.intro, b: g.codes.length, c: gs.learned, d: gs.total }))}</p>
       <div class="actions"><button class="btn primary big" id="learnBtn" data-learn="${g.id}">${esc(learnLabel)}</button></div>
       ${nextReview ? `<p class="muted small">${esc(nextReview)}</p>` : ''}`;
@@ -36,7 +36,7 @@ function renderToday() {
     const s = groupStat(gr), cur = gr === g;
     const learn = cur && !due ? '' : `<button class="btn" ${cur ? 'id="learnBtn"' : ''} data-learn="${gr.id}">${esc(s.status === 'new' ? t('today.start') : s.status === 'progress' ? t('today.continue') : t('today.drillBtn'))}</button>`;
     return `<div class="prow ${cur ? 'current' : ''}" ${cur ? 'aria-current="step"' : ''}><div class="pnum">${i + 1}</div>
-      <div class="pmain"><div class="pname">${esc(gname(gr))} <span class="muted small">${gr.codes.length}</span> ${statusPill(s.status)}</div>${flagStrip(gr.codes, c => !store.intro[c], 15)}${meter3(s)}${P.religion ? relMeter(gr) : ''}</div>
+      <div class="pmain"><div class="pname">${esc(gname(gr))} <span class="muted small">${gr.codes.length}</span> ${statusPill(s.status)}</div>${flagStrip(gr.codes, c => !store.intro[c], 15)}${meter3(s)}${expMeters(gr)}</div>
       <div class="pact">${learn}<button class="btn" data-mega="${gr.id}">${esc(t('today.mega'))}</button></div></div>`;
   };
   const rows = GROUPS.map((gr, i) => (pathOpen || (i >= at && i < at + PATH_PREVIEW) ? pathRow(gr, i) : '')).join('');
@@ -53,7 +53,7 @@ function renderToday() {
   <div class="section"><h2>${esc(t('today.extra'))}</h2>
     <div class="path">${mixRow}${extra('trapBtn', t('today.traps'), esc(t('today.traps.p')))}</div></div>
   <details class="section howto"><summary>${esc(t('how.title'))}</summary>
-    <p>${P.religion ? t('how.p1r') : t('how.p1')}</p>
+    <p>${t(P.religion && P.population ? 'how.p1rp' : P.religion ? 'how.p1r' : P.population ? 'how.p1p' : 'how.p1')}</p>
     <p>${t('how.p2')}</p>
     <p>${t('how.p3')}</p>
     <p>${t('how.p4')}</p></details>`;

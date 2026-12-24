@@ -15,6 +15,21 @@ $('#tabs').addEventListener('click', e => {
 const goMega = region => goTab('practice', { subject: 'mega', region });
 function goTab(tab, patch = {}) { endSession(true); clearDataMsg(); for (const [k, v] of Object.entries(patch)) setPref(k, v); setPref('tab', tab); render(); window.scrollTo(0, 0); }
 
+/* ---------- expansions: one independent switch each, in Practice and in Progress ---------- */
+const expansionSwitches = () => `<section class="expansions"><h2>${esc(t('exp.title'))}</h2>${EXPANSIONS.map(({ skill, pref }) => `<div class="expbox"><label class="switch"><input type="checkbox" id="${skill}Chk" ${P[pref] ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('exp.' + skill))}</label><p class="muted small">${esc(t(`exp.${skill}.${P[pref] ? 'on' : 'off'}`))}</p></div>`).join('')}</section>`;
+function bindExpansions() {
+  for (const { skill, pref } of EXPANSIONS) $(`#${skill}Chk`).onchange = e => {
+    setPref(pref, e.target.checked);
+    if (!P[pref]) { // nothing may keep pointing at what is now hidden; the progress itself is not touched
+      if (P.subject === skill) setPref('subject', P_DEFAULT.subject);
+      if (P.progSkill === skill) setPref('progSkill', P_DEFAULT.progSkill);
+    }
+    render(); $(`#${skill}Chk`).focus({ preventScroll: true });
+  };
+}
+// What a missed item shows next to the country: its capital, its religions or its population
+const itemAnswer = (skill, c) => (skill === 'cap' ? cap0(c) : skill === 'rel' ? relStr(c) : skill === 'pop' ? popStr(c) : '');
+
 /* ---------- language ---------- */
 function applyLang() {
   document.documentElement.lang = LANG === 'pt' ? 'pt-PT' : 'en';
@@ -56,7 +71,7 @@ function versusFlags(a, b) {
   return `<div class="versus"><figure>${flagImg(a, 54)}<figcaption>${esc(cn(a))}</figcaption></figure><span>${esc(t('vs'))}</span><figure>${flagImg(b, 54)}<figcaption>${esc(cn(b))}</figcaption></figure></div>${tip ? `<p class="tip2">${esc(tip)}</p>` : ''}`;
 }
 function missChips(list, skill) {
-  return `<div class="misslist">${list.map(code => { const c = BY[code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))}${skill === 'cap' ? ` <small>· ${esc(cap0(c))}</small>` : skill === 'rel' ? ` <small>· ${esc(relStr(c))}</small>` : ''}</span>`; }).join('')}</div>`;
+  return `<div class="misslist">${list.map(code => { const c = BY[code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))}${itemAnswer(skill, c) ? ` <small>· ${esc(itemAnswer(skill, c))}</small>` : ''}</span>`; }).join('')}</div>${skill === 'pop' ? popSource() : ''}`;
 }
 // Hints for recall modes: a country you haven't named yet, described by its neighbours, then its first letter, then its capital
 function makeHint(poolCodes, done) {

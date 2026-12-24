@@ -44,10 +44,12 @@ function undoRecord(r) {
   if (r.confKey) { const m = store.conf[r.confKey[0]]; if (m && m[r.confKey[1]]) { m[r.confKey[1]]--; if (!m[r.confKey[1]]) delete m[r.confKey[1]]; } }
   save();
 }
-// The Religion Expansion is a fourth skill, 'rel', and only counts while it is switched on. Its progress stays in the store either way.
+// Each expansion is one more skill ('rel', 'pop') and only counts while it is switched on. Its progress stays in the store either way.
 // SKILLS (map, flag, cap) alone decide the state of a group and which group comes next.
-const ALL_SKILLS = [...SKILLS, 'rel'];
-const activeSkills = () => (P.religion ? ALL_SKILLS : SKILLS);
+const EXPANSIONS = [{ skill: 'rel', pref: 'religion' }, { skill: 'pop', pref: 'population' }];
+const ALL_SKILLS = [...SKILLS, ...EXPANSIONS.map(x => x.skill)];
+const activeExpansions = () => EXPANSIONS.filter(x => P[x.pref]).map(x => x.skill);
+const activeSkills = () => [...SKILLS, ...activeExpansions()];
 const activeStats = () => Object.entries(store.stats).filter(([k]) => activeSkills().includes(k.split(':')[0]));
 function dueItems(limit = 999) {
   const now = Date.now(); const out = [];
@@ -70,8 +72,8 @@ function groupStat(g) {
   const status = known === total ? 'known' : learned === total ? 'learned' : (seen || intro) ? 'progress' : 'new';
   return { total, learned, seen, known, intro, status };
 }
-function religionStat(g) { // same shape as groupStat, for the religion bar
-  const l = g.codes.map(c => level('rel', c)), at = n => l.filter(x => x >= n).length;
+function skillStat(g, skill) { // same shape as groupStat, for the bar of an expansion
+  const l = g.codes.map(c => level(skill, c)), at = n => l.filter(x => x >= n).length;
   return { total: l.length, seen: at(1), learned: at(2), known: at(3) };
 }
 const currentGroup = () => GROUPS.find(g => groupStat(g).status === 'new' || groupStat(g).status === 'progress') || GROUPS.find(g => groupStat(g).status !== 'known') || GROUPS[0];
@@ -115,10 +117,10 @@ function replaceStore(next) {
 
 /* ---------- preferences ---------- */
 const P_DEFAULT = { tab: 'today', subject: 'map', region: 'Europe', mapMode: 'find', flagMode: 'f2c', capMode: 'c2cap', answer: 'type', extreme: false, size: 'all', progSkill: 'map', hideCaps: false, megaMap: false };
-// P.religion (the Religion Expansion) is not listed here: missing means off, so preferences saved without it stay as they are
+// P.religion, P.population (the expansions), P.popMode and P.megaPop are not listed here: missing means off or the default, so preferences saved without it stay as they are
 const P = {};
 const SUBJECTS = ['map', 'flags', 'caps']; // Practice also offers 'mega', which mixes them
-const subjects = () => (P.religion ? [...SUBJECTS, 'rel'] : SUBJECTS);
+const subjects = () => [...SUBJECTS, ...activeExpansions()]; // an expansion's subject has the name of its skill
 function loadPrefs() {
   for (const k of Object.keys(P)) delete P[k];
   Object.assign(P, P_DEFAULT, store.prefs);

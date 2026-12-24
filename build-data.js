@@ -110,6 +110,14 @@ function religionOf(code) { // r: categories, y: year, i: sunni/shia, n: % with 
   return { r: x.religions, y: x.year || undefined, i: x.islam, n: x.noReligion, ny: x.noReligionYear };
 }
 
+// population of each country (populations.json, prepared from the UN World Population Prospects 2024; no network access here)
+const populations = JSON.parse(fs.readFileSync('populations.json', 'utf8'));
+function populationOf(code) {
+  const n = populations.countries[code];
+  if (!Number.isInteger(n) || n < 1) throw new Error('populations.json: no valid value for ' + code);
+  return n;
+}
+
 const flagDir = 'node_modules/country-flag-icons/3x2/';
 const out = [];
 for (const c of sel) {
@@ -146,7 +154,7 @@ for (const c of sel) {
   const flag = fs.readFileSync(flagDir + code + '.svg', 'utf8');
   out.push({
     code, name, region: region(c), sub: c.subregion,
-    aliases: [...aliases], caps, capsPt, capAliases: [...(capAlias[code] || []), ...(capPt[code] || [])], namePt: por.common || name, rel: religionOf(code),
+    aliases: [...aliases], caps, capsPt, capAliases: [...(capAlias[code] || []), ...(capPt[code] || [])], namePt: por.common || name, rel: religionOf(code), pop: populationOf(code),
     d, marker, bbox: bbox.flat().map(v => Math.round(v * 10) / 10),
     flag: 'data:image/svg+xml,' + encodeURIComponent(flag.replace(/\s+/g, ' ').trim()),
   });
@@ -187,7 +195,7 @@ const nbIdx = topojson.neighbors(geoms);
 const nbs = {};
 nbIdx.forEach((list, i) => { const a = gCode[i]; if (!a) return; for (const j of list) { const b = gCode[j]; if (b && b !== a) (nbs[a] = nbs[a] || new Set()).add(b); } });
 for (const c of out) c.nb = [...(nbs[c.code] || [])].sort();
-const data = { W, H, countries: out, bg, regionBoxes };
+const data = { W, H, countries: out, bg, regionBoxes, popYear: populations.year };
 fs.writeFileSync('data.json', JSON.stringify(data));
 console.log(out.length, 'countries', (fs.statSync('data.json').size / 1e6).toFixed(2), 'MB');
 console.log('no path:', out.filter(c => !c.d).map(c => c.code));

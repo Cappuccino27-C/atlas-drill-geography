@@ -56,7 +56,7 @@ for (const size of SIZES) {
       for (const locale of ['en-GB', 'pt-PT']) {
         const { context, page, errors, requests } = await openPage(browser, { ...size, locale });
         const mentions = () => page.evaluate(() => { // text, titles, labels and placeholders, without the switch
-          const box = document.body.cloneNode(true); box.querySelectorAll('.relbox, script').forEach(e => e.remove());
+          const box = document.body.cloneNode(true); box.querySelectorAll('.expansions, script').forEach(e => e.remove());
           return (box.innerHTML.match(/.{0,40}(relig|catholic|católic|catolic|islam|islão|expans).{0,40}/i) || [])[0] || null;
         });
         const check = async what => assert.equal(await mentions(), null, `${locale}: ${what}`);
@@ -66,7 +66,7 @@ for (const size of SIZES) {
           await tab(page, name);
           assert.equal(await page.locator('#relChk').count(), 1, 'the switch is in ' + name);
           assert.equal(await page.isChecked('#relChk'), false);
-          assert.match(await page.textContent('.relbox p'), /\w+ .{20,}/, 'with a sentence');
+          assert.match(await page.textContent('.expbox:has(#relChk) p'), /\w+ .{20,}/, 'with a sentence');
           await check(name);
         }
         await tab(page, 'practice');
@@ -194,12 +194,13 @@ for (const size of SIZES) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.click('#startBtn');
         const c = BY_NAME.get((await page.textContent('#qcard .big')).trim());
+        const before = ((await readStore(page)).stats['rel:' + c.code] || { n: 0 }).n; // the second round may draw the same country
         await send(page, 'cristianismo'); assert.match(await page.textContent('#note.ok'), /branch/);
         await send(page, 'Shinto');
         if (!extreme) { assert.equal(await page.locator('#nextBtn').count(), 0); await send(page, 'Shinto'); }
         assert.match(await page.textContent('#note.bad'), /Missing/);
         assert.match(await page.textContent('#reveal'), /Estimates/);
-        assert.equal((await readStore(page)).stats['rel:' + c.code].n, 1);
+        assert.equal((await readStore(page)).stats['rel:' + c.code].n, before + 1);
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => /^2\//.test(document.querySelector('.counters b').textContent));
         await page.click('#skipBtn'); assert.match(await page.textContent('#note'), /The answer is/);
@@ -217,12 +218,12 @@ for (const size of SIZES) {
       const state = async () => { await tab(page, 'today'); if (await page.getAttribute('#pathBtn', 'aria-expanded') === 'false') await page.click('#pathBtn'); return page.evaluate(() => ({ hero: document.querySelector('#hero h2').textContent, main: document.querySelector('#hero .btn.primary').textContent, pills: [...document.querySelectorAll('#path .prow .pill')].map(e => e.textContent), current: document.querySelector('.prow.current .pname').textContent })); };
       const off = await state();
       assert.equal(off.pills[0], 'Known');
-      assert.equal(await page.locator('.relmeter').count(), 0);
+      assert.equal(await page.locator('.expmeter').count(), 0);
       await tab(page, 'progress'); await toggle(page);
       assert.equal(await page.locator('.stats3 .stat').count(), 4);
       assert.deepEqual(await state(), off);
-      assert.ok(await page.locator('#path .relmeter').count() === 17);
-      assert.match(await page.textContent('#path .prow .relmeter'), /Religion\s*0\/12/);
+      assert.ok(await page.locator('#path .expmeter').count() === 17);
+      assert.match(await page.textContent('#path .prow .expmeter'), /Religion\s*0\/12/);
       // a learned group teaches the religions of five countries at a time
       await page.click('[data-learn="weu"]');
       assert.match(await page.textContent('#qcard'), /Religion · 1 of 5/);

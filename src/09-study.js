@@ -45,6 +45,7 @@ function selectCountry(code, zoomIn) {
   info.innerHTML = `<div class="label">${esc(subName)}${!sameGroup ? ' · ' + esc(t('study.group', { g: grpName })) : ''}</div><div class="big">${esc(cn(c))}</div><img class="fl" src="${c.flag}" alt="${esc(t('alt.flagOf', { c: cn(c) }))}">
     <dl class="kv"><dt>${esc(t('kv.capital'))}</dt><dd class="cap">${esc(capStr(c))}</dd>
     ${P.religion ? relRow(c) : ''}
+    ${popRow(c)}
     ${alt.v && norm(alt.v) !== norm(cn(c)) ? `<dt>${esc(alt.label)}</dt><dd>${esc(alt.v)}</dd>` : ''}
     <dt>${esc(t('kv.neighbours'))}</dt><dd>${c.nb.length ? c.nb.map(link).join(', ') : esc(t('study.noLand'))}</dd>
     ${traps ? `<dt>${esc(t('kv.not'))}</dt><dd class="cap">${esc(traps.join(', '))}</dd>` : ''}

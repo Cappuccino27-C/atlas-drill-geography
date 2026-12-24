@@ -39,6 +39,7 @@ No fim do separador **Progresso** tens **Exportar progresso** (descarrega um `.j
 - **Progresso**: níveis por competência e por grupo, mapa do que sabes, melhores resultados, confusões frequentes.
 - **Modo Extremo**: uma só tentativa, respostas escritas, sem cores nem dicas.
 - **Expansão Religião** (opcional, desligada de início): aprende as religiões que mais pessoas seguem em cada país, não a oficial. Liga-se em **Praticar** ou em **Progresso** e entra em Aprender, Revisão, Praticar, Mega, Explorar e Progresso. Não altera o que já aprendeste, e desligá-la guarda o progresso.
+- **Expansão População** (opcional, desligada de início): aprende quantas pessoas vivem em cada país, em valor aproximado, e a escala entre eles. Em **Praticar** podes comparar dois países, escrever o valor ("10,4 milhões", "10.4M") ou escolher entre quatro. Comparar não conta para as revisões. Liga-se nos mesmos sítios que a Expansão Religião, e as duas são independentes. Com ela desligada, a população aparece só na ficha do país em **Explorar**.
 
 ### Compilar a partir do código
 
@@ -50,7 +51,7 @@ npm run build     # gera dist/atlas-drill.html
 npm test          # testes de ponta a ponta com Playwright (npx playwright install chromium, na primeira vez)
 ```
 
-O `build` gera os dados dos países (`build-data.js`, com as religiões de `religions.json`), empacota o código com esbuild e junta tudo, com as fontes e os ícones, no `template.html`.
+O `build` gera os dados dos países (`build-data.js`, com as religiões de `religions.json` e as populações de `populations.json`), empacota o código com esbuild e junta tudo, com as fontes e os ícones, no `template.html`.
 
 ### Licença e créditos dos dados
 
@@ -58,6 +59,7 @@ O código é **MIT** (ver [LICENSE](LICENSE)). Os dados e as bibliotecas mantêm
 
 - países, capitais e traduções: [mledoze/countries](https://github.com/mledoze/countries) (pacote `world-countries`), **ODbL 1.0**, com atribuição;
 - religiões: arquivo do [CIA World Factbook](https://github.com/factbook/factbook.json) (domínio público). São **estimativas**, com o ano indicado na app. Conta a religião maior e qualquer outra com pelo menos metade da percentagem dela, no máximo 3. Em 31 países a resposta foi revista com uma segunda fonte, indicada em [religions.json](religions.json);
+- populações: ONU, [World Population Prospects 2024](https://population.un.org/wpp/), projeção média para 2025, **CC BY 3.0 IGO**, com atribuição. Os valores estão em [populations.json](populations.json) e a app mostra-os arredondados, com até 3 algarismos significativos;
 - mapa: [Natural Earth](https://www.naturalearthdata.com/) (domínio público) através de `world-atlas` (ISC);
 - bandeiras: `country-flag-icons` (MIT); mapas e interação: d3 e topojson (ISC);
 - fontes Barlow Condensed, Public Sans e JetBrains Mono: SIL OFL 1.1.
@@ -101,6 +103,7 @@ At the end of the **Progress** tab you will find **Export progress** (downloads 
 - **Progress**: levels per skill and per group, a map of what you know, best runs, frequent mix-ups.
 - **Extreme mode**: one try only, typed answers, no colours and no hints.
 - **Religion Expansion** (optional, off by default): learn the religions most people follow in each country, not the official one. Switch it on in **Practice** or **Progress** and it joins Learn, Review, Practice, Mega, Explore and Progress. It does not change what you have already learned, and switching it off keeps your progress.
+- **Population Expansion** (optional, off by default): learn roughly how many people live in each country, and how countries compare in size. In **Practice** you can compare two countries, type the value ("10.4 million", "10.4M") or choose from four. Compare does not count towards reviews. You switch it on in the same places as the Religion Expansion, and the two are independent. When it is off, the population only shows in the country card in **Explore**.
 
 ### Build from source
 
@@ -112,7 +115,7 @@ npm run build     # produces dist/atlas-drill.html
 npm test          # end-to-end tests with Playwright (run npx playwright install chromium the first time)
 ```
 
-The build generates the country data (`build-data.js`, with the religions from `religions.json`), bundles the code with esbuild and puts everything, with the fonts and icons, into `template.html`.
+The build generates the country data (`build-data.js`, with the religions from `religions.json` and the populations from `populations.json`), bundles the code with esbuild and puts everything, with the fonts and icons, into `template.html`.
 
 ### License and data credits
 
@@ -120,6 +123,7 @@ The code is **MIT** (see [LICENSE](LICENSE)). The data and libraries keep their 
 
 - countries, capitals and translations: [mledoze/countries](https://github.com/mledoze/countries) (`world-countries` package), **ODbL 1.0**, attribution required;
 - religions: archived [CIA World Factbook](https://github.com/factbook/factbook.json) (public domain). They are **estimates**, and the app shows the year. The largest religion counts, plus any other with at least half its share, up to 3. In 31 countries the answer was checked against a second source, named in [religions.json](religions.json);
+- populations: United Nations, [World Population Prospects 2024](https://population.un.org/wpp/), medium projection for 2025, **CC BY 3.0 IGO**, attribution required. The values are in [populations.json](populations.json), and the app shows them rounded to up to 3 significant digits;
 - map: [Natural Earth](https://www.naturalearthdata.com/) (public domain) via `world-atlas` (ISC);
 - flags: `country-flag-icons` (MIT); map and interaction: d3 and topojson (ISC);
 - fonts Barlow Condensed, Public Sans and JetBrains Mono: SIL OFL 1.1.
