@@ -33,7 +33,7 @@ function selectCountry(code, zoomIn) {
   if (zoomIn) { WM.focus(code, 0.3); info.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   const row = sk => { const l = level(sk, code); const st = stat(sk, code); return `<div class="skrow"><span class="pill m${l}">${esc(skillLabel(sk))}: ${esc(levelName(l))}</span>${st && st.n ? `<span class="muted small">${esc(t('study.rightNext', { k: st.k, n: st.n, when: inDays(st.due) }))}</span>` : ''}</div>`; };
   const conf = new Set();
-  for (const sk of SKILLS) for (const o of Object.keys(store.conf[sk + ':' + code] || {})) if (BY[o]) conf.add(o);
+  for (const sk of activeSkills()) for (const o of Object.keys(store.conf[sk + ':' + code] || {})) if (BY[o]) conf.add(o);
   for (const [key, m] of Object.entries(store.conf)) if (m[code]) conf.add(key.split(':')[1]);
   conf.delete(code);
   const look = FLAG_PAIRS.filter(p => p.includes(code)).map(p => p[0] === code ? p[1] : p[0]);
@@ -44,11 +44,12 @@ function selectCountry(code, zoomIn) {
   const sameGroup = I18N.en['group.' + GROUP_OF[code]] === I18N.en['sub.' + c.sub]; // compare the English names so both languages show the same thing
   info.innerHTML = `<div class="label">${esc(subName)}${!sameGroup ? ' · ' + esc(t('study.group', { g: grpName })) : ''}</div><div class="big">${esc(cn(c))}</div><img class="fl" src="${c.flag}" alt="${esc(t('alt.flagOf', { c: cn(c) }))}">
     <dl class="kv"><dt>${esc(t('kv.capital'))}</dt><dd class="cap">${esc(capStr(c))}</dd>
+    ${P.religion ? relRow(c) : ''}
     ${alt.v && norm(alt.v) !== norm(cn(c)) ? `<dt>${esc(alt.label)}</dt><dd>${esc(alt.v)}</dd>` : ''}
     <dt>${esc(t('kv.neighbours'))}</dt><dd>${c.nb.length ? c.nb.map(link).join(', ') : esc(t('study.noLand'))}</dd>
     ${traps ? `<dt>${esc(t('kv.not'))}</dt><dd class="cap">${esc(traps.join(', '))}</dd>` : ''}
     ${look.length ? `<dt>${esc(t('kv.looksLike'))}</dt><dd>${look.map(link).join(', ')}</dd>` : ''}
     ${conf.size ? `<dt>${esc(t('kv.mixedUp'))}</dt><dd>${[...conf].map(link).join(', ')}</dd>` : ''}</dl>
-    <div class="skills">${SKILLS.map(row).join('')}</div>`;
+    <div class="skills">${activeSkills().map(row).join('')}</div>`;
   info.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const x = b.dataset.go; if (!inRegion(BY[x], P.region)) { setPref('region', 'World'); selected = x; render(); WM.focus(x, 0.3); } else selectCountry(x, true); });
 }

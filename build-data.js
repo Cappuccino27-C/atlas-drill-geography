@@ -102,6 +102,14 @@ function largestPolyBBox(feats) {
   return best;
 }
 
+// dominant religions (religions.json, prepared from the archived CIA World Factbook; no network access here)
+const religions = JSON.parse(fs.readFileSync('religions.json', 'utf8')).countries;
+function religionOf(code) { // r: categories, y: year, i: sunni/shia, n: % with no religion when it is the largest group, ny: its year if different
+  const x = religions[code];
+  if (!x || !x.religions.length || x.religions.length > 3) throw new Error('religions.json: no valid answer for ' + code);
+  return { r: x.religions, y: x.year || undefined, i: x.islam, n: x.noReligion, ny: x.noReligionYear };
+}
+
 const flagDir = 'node_modules/country-flag-icons/3x2/';
 const out = [];
 for (const c of sel) {
@@ -138,7 +146,7 @@ for (const c of sel) {
   const flag = fs.readFileSync(flagDir + code + '.svg', 'utf8');
   out.push({
     code, name, region: region(c), sub: c.subregion,
-    aliases: [...aliases], caps, capsPt, capAliases: [...(capAlias[code] || []), ...(capPt[code] || [])], namePt: por.common || name,
+    aliases: [...aliases], caps, capsPt, capAliases: [...(capAlias[code] || []), ...(capPt[code] || [])], namePt: por.common || name, rel: religionOf(code),
     d, marker, bbox: bbox.flat().map(v => Math.round(v * 10) / 10),
     flag: 'data:image/svg+xml,' + encodeURIComponent(flag.replace(/\s+/g, ' ').trim()),
   });

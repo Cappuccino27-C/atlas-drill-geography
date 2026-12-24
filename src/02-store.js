@@ -44,14 +44,19 @@ function undoRecord(r) {
   if (r.confKey) { const m = store.conf[r.confKey[0]]; if (m && m[r.confKey[1]]) { m[r.confKey[1]]--; if (!m[r.confKey[1]]) delete m[r.confKey[1]]; } }
   save();
 }
+// The Religion Expansion is a fourth skill, 'rel', and only counts while it is switched on. Its progress stays in the store either way.
+// SKILLS (map, flag, cap) alone decide the state of a group and which group comes next.
+const ALL_SKILLS = [...SKILLS, 'rel'];
+const activeSkills = () => (P.religion ? ALL_SKILLS : SKILLS);
+const activeStats = () => Object.entries(store.stats).filter(([k]) => activeSkills().includes(k.split(':')[0]));
 function dueItems(limit = 999) {
   const now = Date.now(); const out = [];
-  for (const [k, s] of Object.entries(store.stats)) { if (s.n && s.due <= now) { const [skill, code] = k.split(':'); if (BY[code]) out.push({ skill, code, s }); } }
+  for (const [k, s] of activeStats()) { if (s.n && s.due <= now) { const [skill, code] = k.split(':'); if (BY[code]) out.push({ skill, code, s }); } }
   out.sort((a, b) => (a.s.iv ? 1 : 0) - (b.s.iv ? 1 : 0) || a.s.due - b.s.due);
   return out.slice(0, limit);
 }
-function dueLaterToday() { const now = Date.now(), end = endOfToday(); let n = 0; for (const s of Object.values(store.stats)) if (s.n && s.due > now && s.due <= end) n++; return n; }
-function nextDue() { let t = Infinity; for (const s of Object.values(store.stats)) if (s.n && s.due < t) t = s.due; return t; }
+function dueLaterToday() { const now = Date.now(), end = endOfToday(); let n = 0; for (const [, s] of activeStats()) if (s.n && s.due > now && s.due <= end) n++; return n; }
+function nextDue() { let t = Infinity; for (const [, s] of activeStats()) if (s.n && s.due < t) t = s.due; return t; }
 function streak() {
   let n = 0; const d = new Date();
   if (!store.days[dayKey(d.getTime())]) d.setDate(d.getDate() - 1); // today not started yet doesn't break the streak
@@ -64,6 +69,10 @@ function groupStat(g) {
   const intro = g.codes.filter(c => store.intro[c]).length;
   const status = known === total ? 'known' : learned === total ? 'learned' : (seen || intro) ? 'progress' : 'new';
   return { total, learned, seen, known, intro, status };
+}
+function religionStat(g) { // same shape as groupStat, for the religion bar
+  const l = g.codes.map(c => level('rel', c)), at = n => l.filter(x => x >= n).length;
+  return { total: l.length, seen: at(1), learned: at(2), known: at(3) };
 }
 const currentGroup = () => GROUPS.find(g => groupStat(g).status === 'new' || groupStat(g).status === 'progress') || GROUPS.find(g => groupStat(g).status !== 'known') || GROUPS[0];
 
@@ -86,7 +95,7 @@ function validateImport(data) {
   const out = { stats: {}, best: {}, prefs: {}, conf: {}, days: {}, intro: {} };
   for (const [k, v] of Object.entries(st.stats || {})) {
     const [skill, code] = k.split(':');
-    if (!SKILLS.includes(skill) || !BY[code] || !isObj(v) || !isNum(v.n) || !isNum(v.k)) return null;
+    if (!ALL_SKILLS.includes(skill) || !BY[code] || !isObj(v) || !isNum(v.n) || !isNum(v.k)) return null;
     for (const f of ['t', 'iv', 'due', 'lapses']) if (v[f] !== undefined && !isNum(v[f])) return null;
   }
   for (const [k, v] of Object.entries(st.days || {})) if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isNum(v)) return null;
@@ -106,15 +115,18 @@ function replaceStore(next) {
 
 /* ---------- preferences ---------- */
 const P_DEFAULT = { tab: 'today', subject: 'map', region: 'Europe', mapMode: 'find', flagMode: 'f2c', capMode: 'c2cap', answer: 'type', extreme: false, size: 'all', progSkill: 'map', hideCaps: false, megaMap: false };
+// P.religion (the Religion Expansion) is not listed here: missing means off, so preferences saved without it stay as they are
 const P = {};
 const SUBJECTS = ['map', 'flags', 'caps']; // Practice also offers 'mega', which mixes them
+const subjects = () => (P.religion ? [...SUBJECTS, 'rel'] : SUBJECTS);
 function loadPrefs() {
   for (const k of Object.keys(P)) delete P[k];
   Object.assign(P, P_DEFAULT, store.prefs);
   if (!store.prefs.v2) { P.tab = 'today'; P.answer = 'type'; P.v2 = true; }
   // v1.0.0 had one tab per subject: open its equivalent in Practice
   if (SUBJECTS.includes(P.tab) || P.tab === 'mega') { P.subject = P.tab; P.tab = 'practice'; }
-  if (!SUBJECTS.includes(P.subject) && P.subject !== 'mega') P.subject = P_DEFAULT.subject;
+  if (!subjects().includes(P.subject) && P.subject !== 'mega') P.subject = P_DEFAULT.subject;
+  if (!activeSkills().includes(P.progSkill)) P.progSkill = P_DEFAULT.progSkill;
   LANG = P.lang === 'pt' || P.lang === 'en' ? P.lang : detectLang(); // first visit: follow the browser language
 }
 loadPrefs();

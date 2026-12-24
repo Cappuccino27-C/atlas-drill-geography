@@ -1,38 +1,46 @@
 
 /* ---------- card sessions: learn · review · mix-ups · traps ---------- */
-const skillOfCard = card => card.type; // 'map' | 'flag' | 'cap' share names with skills
+const skillOfCard = card => card.type; // 'map' | 'flag' | 'cap' | 'rel' share names with skills
 const cardTitle = s => s.kind === 'learn' ? t('title.learn', { g: gname(GROUP_BY[s.group]) }) : s.kind === 'review' ? t('title.review') : s.kind === 'mistakes' ? t('title.mistakes') : t('title.traps');
 function startCards(kind, cards, meta = {}) {
   if (!cards.length) return;
   session = { tab: 'today', kind, cards, i: 0, right: 0, wrong: 0, answered: 0, missed: [], t0: Date.now(), phase: 'run', locked: false, ...meta };
   setPref('tab', 'today'); render(); window.scrollTo(0, 0);
 }
+const cardAnswerText = card => { const c = BY[card.code]; return card.type === 'cap' ? capStr(c) : card.type === 'rel' ? relStr(c) : cn(c); };
 function buildLearn(g) {
+  const skills = activeSkills();
+  // countries met before the Religion Expansion was switched on: present their religion too, five at a time
+  const relNew = P.religion ? g.codes.filter(c => store.intro[c] && !level('rel', c)) : [];
   const fresh = g.codes.filter(c => !store.intro[c]);
   const pending = [];
-  for (const code of g.codes) if (store.intro[code]) for (const sk of SKILLS) if (level(sk, code) < 2) pending.push({ type: sk, code, choice: false });
+  for (const code of g.codes) if (store.intro[code]) for (const sk of skills) if (level(sk, code) < 2 && !(sk === 'rel' && relNew.includes(code))) pending.push({ type: sk, code, choice: false });
   const chunk = fresh.slice(0, 5);
   const cards = shuffle(pending);
   if (chunk.length) {
     cards.push(...chunk.map((code, i) => ({ type: 'meet', code, k: i + 1, of: chunk.length })));
     // first pass: recognise (multiple choice); second pass: recall (typed) — map is always a click
-    cards.push(...shuffle(chunk.flatMap(code => SKILLS.map(sk => ({ type: sk, code, choice: sk !== 'map' && level(sk, code) === 0 })))));
-    cards.push(...shuffle(chunk.flatMap(code => ['flag', 'cap'].map(sk => ({ type: sk, code, choice: false })))));
+    cards.push(...shuffle(chunk.flatMap(code => skills.map(sk => ({ type: sk, code, choice: sk !== 'map' && level(sk, code) === 0 })))));
+    cards.push(...shuffle(chunk.flatMap(code => skills.filter(sk => sk !== 'map').map(sk => ({ type: sk, code, choice: false })))));
+  } else if (relNew.length) {
+    const five = relNew.slice(0, 5);
+    cards.push(...five.map((code, i) => ({ type: 'meet', rel: true, code, k: i + 1, of: five.length })));
+    for (const choice of [true, false]) cards.push(...shuffle(five.map(code => ({ type: 'rel', code, choice }))));
   }
-  if (!cards.length) cards.push(...shuffle(g.codes.flatMap(code => SKILLS.map(sk => ({ type: sk, code, choice: false })))));
+  if (!cards.length) cards.push(...shuffle(g.codes.flatMap(code => skills.map(sk => ({ type: sk, code, choice: false })))));
   return { cards, fresh: chunk.length, pending: pending.length };
 }
 function buildReview(limit = 40) { return dueItems(limit).map(d => ({ type: d.skill, code: d.code, choice: false })); }
 function mixups() {
   const out = [];
   for (const [key, m] of Object.entries(store.conf)) {
-    const [skill, code] = key.split(':'); if (!BY[code]) continue;
+    const [skill, code] = key.split(':'); if (!BY[code] || !activeSkills().includes(skill)) continue;
     for (const [o, n] of Object.entries(m)) if (n > 0) out.push({ skill, code, other: BY[o] ? o : null, city: BY[o] ? null : o, n });
   }
   return out.sort((a, b) => b.n - a.n);
 }
 function stubborn() {
-  return Object.entries(store.stats).filter(([, s]) => (s.lapses || 0) >= 3 && s.iv < 7).map(([k]) => { const [skill, code] = k.split(':'); return { skill, code }; });
+  return activeStats().filter(([, s]) => (s.lapses || 0) >= 3 && s.iv < 7).map(([k]) => { const [skill, code] = k.split(':'); return { skill, code }; });
 }
 function buildMistakes() {
   const pairs = [], items = [], seen = new Set();
@@ -74,14 +82,15 @@ function renderCardSession() {
     const pairs = FLAG_PAIRS.filter(p => p.includes(c.code)).map(p => BY[p[0] === c.code ? p[1] : p[0]]);
     const traps = CAP_TRAPS[c.code];
     const alt = altName(c);
-    q.innerHTML = `<div class="label">${esc(t('meet.label', { k: card.k, of: card.of }))}</div><div class="big">${esc(cn(c))}</div>
+    q.innerHTML = `<div class="label">${esc(t(card.rel ? 'meet.rel' : 'meet.label', { k: card.k, of: card.of }))}</div><div class="big">${esc(cn(c))}</div>
       <img class="flagbig" src="${c.flag}" alt="${esc(t('alt.flagOf', { c: cn(c) }))}">
       <dl class="kv"><dt>${esc(t('kv.capital'))}</dt><dd class="capbig">${esc(capStr(c))}</dd>
+      ${P.religion ? relRow(c) : ''}
       ${alt.v && norm(alt.v) !== norm(cn(c)) ? `<dt>${esc(alt.label)}</dt><dd>${esc(alt.v)}</dd>` : ''}
       <dt>${esc(t('kv.where'))}</dt><dd>${esc(neighboursText(c))}</dd>
       ${traps ? `<dt>${esc(t('kv.careful'))}</dt><dd>${esc(trapNote(c.code) || t('careful.not', { x: traps[0], c: cap0(c) }))}</dd>` : ''}
       ${pairs.length ? `<dt>${esc(t('kv.looksLike'))}</dt><dd>${pairs.map(p => `${flagImg(p, 16)} ${esc(cn(p))}${flagTip(c.code, p.code) ? `<div class="muted small">${esc(flagTip(c.code, p.code))}</div>` : ''}`).join('')}</dd>` : ''}</dl>
-      <p class="muted small">${esc(t('meet.say', { c: cn(c) }))}</p>
+      <p class="muted small">${esc(card.rel ? t('meet.relSay') : t('meet.say', { c: cn(c) }))}</p>
       <div class="actions"><button class="btn primary big" id="nextBtn">${esc(t('btn.gotIt'))}</button></div>`;
     WM.set(c.code, 's-target'); WM.focus(c.code, 0.25);
     $('#nextBtn').onclick = nextCard; $('#nextBtn').focus();
@@ -105,10 +114,10 @@ function renderCardSession() {
     $('#dkBtn').onclick = () => answerMapCard(null);
     return;
   }
-  const typed = !card.choice;
-  const input = typed ? `<div class="typebar"><input id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(card.type === 'cap' ? t('ph.capEnter') : t('ph.countryEnter'))}" aria-label="${esc(t('aria.answer'))}"><button class="btn primary" id="submitBtn">${esc(t('btn.check'))}</button></div>` : `<div class="choices" id="choices"></div>`;
+  const typed = !card.choice, isRel = card.type === 'rel';
+  const input = typed && isRel ? `<div class="typebar"><input id="typeIn" data-rel autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(relPlaceholder(c))}" aria-label="${esc(t('aria.rel'))}"><button class="btn primary" id="submitBtn">${esc(t('btn.check'))}</button></div>` : isRel ? `<div id="relBox"></div>` : typed ? `<div class="typebar"><input id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(card.type === 'cap' ? t('ph.capEnter') : t('ph.countryEnter'))}" aria-label="${esc(t('aria.answer'))}"><button class="btn primary" id="submitBtn">${esc(t('btn.check'))}</button></div>` : `<div class="choices" id="choices"></div>`;
   if (card.type === 'flag') q.innerHTML = `<div class="label">${head}${esc(t('card.flagWhich'))}</div><img class="flagbig" src="${c.flag}" alt="${esc(t('alt.flagIdentify'))}">${input}<div class="note" id="note"></div><div id="reveal"></div><div class="actions"><button class="btn" id="dkBtn">${esc(t('btn.dontKnow'))}</button></div>`;
-  else q.innerHTML = `<div class="label">${head}${esc(t('card.capOf'))}</div><div class="big">${esc(cn(c))} ${flagImg(c, 26)}</div>${input}<div class="note" id="note"></div><div id="reveal"></div><div class="actions"><button class="btn" id="dkBtn">${esc(t('btn.dontKnow'))}</button></div>`;
+  else q.innerHTML = `<div class="label">${head}${esc(isRel ? relAsk(c) : t('card.capOf'))}</div><div class="big">${esc(cn(c))} ${flagImg(c, 26)}</div>${input}<div class="note" id="note"></div><div id="reveal"></div><div class="actions"><button class="btn" id="dkBtn">${esc(t('btn.dontKnow'))}</button></div>`;
   WM.fitRegion(0);
   $('#dkBtn').onclick = () => { if (!s.locked) cardAnswer(false, {}); };
   if (typed) {
@@ -116,6 +125,12 @@ function renderCardSession() {
     const go = () => { if (s.locked) return nextCard(); checkTypedCard(inp.value); };
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
     $('#submitBtn').onclick = go;
+  } else if (isRel) {
+    relPicker($('#relBox'), c, codes => {
+      const v = judgeReligions(codes, c);
+      if (v.branch) { note(relBranchText(), 'ok'); return false; }
+      cardAnswer(v.ok, { why: relWhy(v) }); return true;
+    });
   } else {
     const opts = card.type === 'cap' ? shuffle([c, ...distractors(c, 3, 'caps')]) : shuffle([c, ...distractors(c, 3)]);
     const box = $('#choices');
@@ -132,6 +147,11 @@ function renderCardSession() {
 function checkTypedCard(value) {
   const s = session; const card = s.cards[s.i]; const c = BY[card.code];
   if (!value.trim()) return;
+  if (card.type === 'rel') {
+    const v = readReligions(value, c); if (!v) return;
+    if (v.branch) { shake($('#typeIn')); note(relBranchText(), 'ok'); return; }
+    return cardAnswer(v.ok, { typed: true, close: v.ok && v.close, why: relWhy(v) });
+  }
   if (card.type === 'cap') {
     const v = judge(value, c._caps, capIndex, c.code);
     if (v !== 'wrong') return cardAnswer(true, { close: v === 'close', typed: true });
@@ -165,9 +185,9 @@ function cardAnswer(ok, info) {
   const inp = $('#typeIn'); if (inp) inp.disabled = true;
   WM.set(c.code, ok ? 's-good' : 's-bad pulse'); WM.focus(c.code, 0.25);
   let msg = '';
-  if (ok) msg = info.close ? t('ans.rightSpelled', { x: esc(card.type === 'cap' ? capStr(c) : cn(c)) }) : t('ans.right');
+  if (ok) msg = info.close ? t('ans.rightSpelled', { x: esc(cardAnswerText(card)) }) : t('ans.right');
   else {
-    const ans = card.type === 'cap' ? capStr(c) : cn(c);
+    const ans = cardAnswerText(card);
     msg = `${info.clicked ? t('ans.thatsX', { x: esc(cn(BY[info.clicked])) }) + ' ' : ''}${info.why ? info.why + ' ' : ''}${t('ans.answerIs', { x: esc(ans) })} ${esc(t('ans.comesBack'))}`;
   }
   let extra = '';
@@ -177,7 +197,7 @@ function cardAnswer(ok, info) {
   }
   const over = !ok && info.typed ? ` <button class="linkbtn" id="overBtn">${esc(t('btn.iWasRight'))}</button>` : '';
   note(`${msg}${over}`, ok ? (info.close ? 'ok' : 'good') : 'bad');
-  $('#reveal').innerHTML = extra + factBox(c) + `<div class="actions" style="margin-top:10px"><button class="btn primary" id="nextBtn">${esc(t('btn.next'))}</button></div>`;
+  $('#reveal').innerHTML = extra + factBox(c, card.type === 'rel' ? relFact(c) : '') + `<div class="actions" style="margin-top:10px"><button class="btn primary" id="nextBtn">${esc(t('btn.next'))}</button></div>`;
   const dk = $('#dkBtn'); if (dk) dk.hidden = true;
   $('#nextBtn').onclick = nextCard;
   const ob = $('#overBtn');
@@ -187,7 +207,7 @@ function cardAnswer(ok, info) {
     const at = s.cards.indexOf(requeued); if (at > -1) s.cards.splice(at, 1);
     WM.set(c.code, 's-good'); note(esc(t('ans.counted')), 'ok');
   };
-  if (ok && !info.close) setTimeout(() => { if (session === s && s.locked && s.cards[s.i] === card) nextCard(); }, card.type === 'map' ? 900 : 1100);
+  if (ok && !info.close && !(card.type === 'rel' && c.rel.n)) setTimeout(() => { if (session === s && s.locked && s.cards[s.i] === card) nextCard(); }, card.type === 'map' ? 900 : 1100);
   else $('#nextBtn').focus();
 }
 function nextCard() {
@@ -214,7 +234,7 @@ function renderCardResults() {
   else if (s.kind === 'mistakes' || s.kind === 'traps') next = `<button class="btn primary" id="againBtn">${esc(t('res.goAgain'))}</button>`;
   view.innerHTML = `<div class="card resultcard"><div class="label">${esc(t('res.done', { title: cardTitle(s) }))}</div>
     <div class="big">${esc(t('res.rightMissed', { r: s.right, w: s.wrong }))}</div><div class="desc muted">${esc(t('res.summary', { n: s.answered, time: fmtTime(s.ms) }))}</div>
-    ${uniq.length ? `<div class="results"><h3>${esc(t('res.missed'))}</h3><div class="misslist">${uniq.map(m => { const c = BY[m.code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))} <small>· ${esc(skillLabel(m.skill))}${m.skill === 'cap' ? ': ' + esc(cap0(c)) : ''}</small></span>`; }).join('')}</div></div>` : ''}
+    ${uniq.length ? `<div class="results"><h3>${esc(t('res.missed'))}</h3><div class="misslist">${uniq.map(m => { const c = BY[m.code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))} <small>· ${esc(skillLabel(m.skill))}${m.skill === 'cap' ? ': ' + esc(cap0(c)) : m.skill === 'rel' ? ': ' + esc(relStr(c)) : ''}</small></span>`; }).join('')}</div></div>` : ''}
     <div class="actions" style="margin-top:16px">${next}${s.kind !== 'review' && due ? `<button class="btn" id="revBtn">${esc(t('res.reviewDue', { n: due }))}</button>` : ''}<button class="btn" id="homeBtn">${esc(t('res.home'))}</button></div></div>`;
   const b = id => $(id);
   if (b('#moreBtn')) b('#moreBtn').onclick = () => startLearn(GROUP_BY[s.group]);
