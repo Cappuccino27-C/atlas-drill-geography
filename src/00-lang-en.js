@@ -156,8 +156,9 @@ Object.assign(I18N.en, {
   "today.path": "Learning path", "today.path.p": "17 groups of neighbours, 9 to 14 countries each. Learn them in order or jump to any group.",
   "today.start": "Start", "today.continue": "Continue", "today.drillBtn": "Drill", "today.mega": "Mega",
 
-  // Religion Expansion
-  "exp.title": "Religion Expansion", "exp.off": "Adds the religions most people follow in each country, as one more thing to learn. Nothing you have already learned changes.", "exp.on": "Adds the religions most people follow in each country. Switching it off hides them and their reviews, and keeps your progress.",
+  // Expansions
+  "exp.title": "Expansions", "exp.pop": "Population Expansion", "exp.pop.off": "Adds roughly how many people live in each country, as one more thing to learn. Nothing you have already learned changes.", "exp.pop.on": "Adds roughly how many people live in each country. Switching it off hides the practice and its reviews, and keeps your progress.",
+  "exp.rel": "Religion Expansion", "exp.rel.off": "Adds the religions most people follow in each country, as one more thing to learn. Nothing you have already learned changes.", "exp.rel.on": "Adds the religions most people follow in each country. Switching it off hides them and their reviews, and keeps your progress.",
   "tab.rel": "Religion", "skill.rel": "Religion", "kv.rel": "Religions", "kv.rel_1": "Religion", "c.rel": "Religion",
   "rel.cath": "Catholicism", "rel.prot": "Protestantism", "rel.orth": "Orthodox Christianity", "rel.chr": "Christianity", "rel.islam": "Islam", "rel.hindu": "Hinduism",
   "rel.budd": "Buddhism", "rel.jew": "Judaism", "rel.shinto": "Shinto", "rel.tao": "Taoism", "rel.trad": "Traditional religions",
@@ -168,10 +169,27 @@ Object.assign(I18N.en, {
   "rel.year": "Estimates, {y} data.", "rel.noYear": "Estimates. The source does not give a year.",
   "ph.rel": "Use commas", "ph.rel_1": "Religion, then Enter", "aria.rel": "Religions", "btn.confirm": "Confirm",
   "mode.c2r": "Country → Religion", "mode.c2r.desc": "You see a country. Name the religion or religions most people follow, not the official one. When there are several, you need all of them.", "xdesc.c2r": "Extreme: typed answers only, one try, no flag hint.",
-  "meet.rel": "Religion · {k} of {of}", "meet.relSay": "Say it out loud with the country before you move on.",
   "mega.s5": "type its religion or religions", "mega.tagRel": "country, capital, flag and religion", "mega.stepRel": "Step 4 · {n} main religions of", "mega.stepRel_1": "Step 4 · Main religion of",
   "mega.relOk": "Religion right: {x}.", "mega.relWrong": "{c}: the answer is <b>{x}</b>.", "mega.sumRel": "religion", "mega.res.relWrong": "Wrong religion ({n})", "best.rel": "religion",
   "how.p1r": "Each country has four things to learn: where it is, its flag, its capital and its main religions. Each one is tracked on its own, and religion does not change the state of a group.",
+
+  // Population Expansion
+  "tab.pop": "Population", "skill.pop": "Population", "c.pop": "Population",
+  "pop.e9": "{x} billion", "pop.e6": "{x} million", "pop.e6_1": "{x} million", "pop.e3": "{x} thousand", "pop.source": "{y} data · UN", "pop.ask": "Population of", "pop.or": "or",
+  "pop.bad": "I could not read that number. Type, for example, 2.5 million, 300k or 45,000. This does not count as a mistake.", "pop.unit": "Thousand or million? Add the unit. This does not count as a mistake.",
+  "pop.right": "Real value: {x}. {d}", "pop.exact": "Your answer is practically exact.", "pop.above": "Your answer was {p}% too high.", "pop.below": "Your answer was {p}% too low.",
+  "ph.pop": "E.g. 2.5 million",
+  "mode.cmp": "Compare", "mode.c2p": "Type", "mode.p4": "Choose",
+  "mode.cmp.desc": "You see two countries. Say which one has more people. There are 20 pairs, and they do not count towards reviews or levels.",
+  "mode.c2p.desc": "You see a country. Type how many people live there. Up to 15% off is accepted, or 25% in countries with fewer than 1 million.",
+  "mode.p4.desc": "You see a country. Choose the right population from four values.",
+  "xdesc.cmp": "Extreme: 20 pairs of countries with very close populations. They do not count towards reviews or levels.",
+  "xdesc.c2p": "Extreme: one try, up to 10% off, no flag hint.", "xdesc.p4": "Extreme: one try, no flag hint.",
+  "cmp.ask": "Which has more people?", "cmp.wrong": "Wrong.", "cmp.ratio": "{a}: {x} times the population of {b}.", "cmp.best": "Best streak: {n}",
+  "meet.adds": "{x} · {k} of {of}", "meet.addsSay": "Say it out loud with the country before you move on.",
+  "mega.alsoPop": "Also ask the population", "mega.s6": "type its population", "mega.stepPop": "Step {k} · Population of", "mega.popOk": "Population right.", "mega.popWrong": "{c}: the population is <b>{x}</b>.", "mega.sumPop": "population", "mega.res.popWrong": "Wrong population ({n})", "best.pop": "population",
+  "how.p1p": "Each country has four things to learn: where it is, its flag, its capital and its population. Each one is tracked on its own, and population does not change the state of a group.",
+  "how.p1rp": "Each country has five things to learn: where it is, its flag, its capital, its main religions and its population. Each one is tracked on its own, and religion and population do not change the state of a group.",
 
   "how.title": "How this works",
   "how.p1": "Each country has three things to learn: where it is, its flag, and its capital. Each one is tracked on its own.",

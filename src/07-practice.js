@@ -3,15 +3,17 @@ const MODES = {
   flags: [{ id: 'f2c' }, { id: 'c2f' }],
   caps: [{ id: 'c2cap' }, { id: 'cap2c' }],
   rel: [{ id: 'c2r' }],
+  pop: [{ id: 'cmp' }, { id: 'c2p' }, { id: 'p4' }],
 };
 const modeLabel = id => t('mode.' + id);
 const modeDesc = id => t('mode.' + id + '.desc');
 const modeDescX = id => t('xdesc.' + id);
-const skillOf = tab => ({ map: 'map', flags: 'flag', caps: 'cap', rel: 'rel' }[tab]);
-const modeKey = tab => ({ map: 'mapMode', flags: 'flagMode', caps: 'capMode' }[tab]);
+const skillOf = tab => ({ map: 'map', flags: 'flag', caps: 'cap', rel: 'rel', pop: 'pop' }[tab]);
+const modeKey = tab => ({ map: 'mapMode', flags: 'flagMode', caps: 'capMode', pop: 'popMode' }[tab]);
 const modeOf = tab => P[modeKey(tab)] || MODES[tab][0].id; // religion has a single mode
-function answerAllowed(tab, mode) { return !(mode === 'find' || mode === 'all' || mode === 'c2f'); }
-function effectiveAnswer(tab, mode) { if (!answerAllowed(tab, mode)) return null; return P.extreme ? 'type' : P.answer; }
+function answerAllowed(tab, mode) { return !(mode === 'find' || mode === 'all' || mode === 'c2f' || tab === 'pop'); }
+// In Population the mode itself says how to answer
+function effectiveAnswer(tab, mode) { if (tab === 'pop') return mode === 'c2p' ? 'type' : 'choice'; if (!answerAllowed(tab, mode)) return null; return P.extreme ? 'type' : P.answer; }
 
 /* ---------- PRACTICE: choose a subject (or Mega), a region and a mode, then start ---------- */
 let moreOpen = false; // "More options" starts folded; it stays open while the learner is changing things
@@ -20,6 +22,7 @@ function renderPractice() {
   const sub = P.subject;
   if (!session || session.tab !== sub) return renderSetup(sub);
   if (sub === 'mega') return renderMega();
+  if (session.mode === 'cmp') return renderCompare();
   return sub === 'map' ? renderMapRound() : renderQuizRound(sub);
 }
 function startRound(sub) { moreOpen = false; if (sub === 'mega') megaStart(); else { newSession(sub); render(); } window.scrollTo(0, 0); }
@@ -29,19 +32,20 @@ function setupOptions(sub, mode, pl) {
   const onOff = (label, on) => t('opt.state', { x: label, v: t(on ? 'opt.on' : 'opt.off') });
   const seg = (id, label, items) => fields.push(`<div class="field"><span class="label">${esc(label)}</span><div class="seg" id="${id}">${items.map(x => `<button type="button" data-v="${x.v}" aria-pressed="${x.on}" ${x.off ? `disabled title="${esc(x.off)}"` : ''}>${esc(x.label)}</button>`).join('')}</div></div>`);
   if (sub !== 'mega') {
-    const skill = skillOf(sub), ans = effectiveAnswer(sub, mode);
+    const skill = skillOf(sub), ans = answerAllowed(sub, mode) && effectiveAnswer(sub, mode);
     if (ans) {
       seg('ansSeg', t('ctl.answer'), [{ v: 'choice', on: ans === 'choice', label: t('ctl.choose'), off: P.extreme ? t('ctl.typedOnly') : '' }, { v: 'type', on: ans === 'type', label: t('ctl.type') }]);
       sum.push(ans === 'type' ? t('ctl.type') : t('ctl.choose'));
     }
-    if (mode !== 'all') {
+    if (mode !== 'all' && mode !== 'cmp') {
       const sizes = [{ v: 'all', label: t('ctl.all', { n: pl.length }) }, { v: 'weak', label: t('ctl.weakest') }, { v: 'due', label: `${t('ctl.due')} (${pl.filter(c => isDue(skill, c.code)).length})` }];
       seg('sizeSeg', t('ctl.round'), sizes.map(x => ({ ...x, on: P.size === x.v })));
       sum.push((sizes.find(x => x.v === P.size) || sizes[0]).label);
     }
   } else {
-    fields.push(`<div class="field"><span class="label">${esc(t('mega.steps'))}</span><label class="switch"><input type="checkbox" id="megaMapChk" ${P.megaMap ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('mega.alsoMap'))}</label></div>`);
+    fields.push(`<div class="field"><span class="label">${esc(t('mega.steps'))}</span><label class="switch"><input type="checkbox" id="megaMapChk" ${P.megaMap ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('mega.alsoMap'))}</label>${P.population ? `<label class="switch"><input type="checkbox" id="megaPopChk" ${P.megaPop ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('mega.alsoPop'))}</label>` : ''}</div>`);
     sum.push(onOff(t('mega.alsoMapShort'), P.megaMap));
+    if (P.population) sum.push(onOff(t('tab.pop'), !!P.megaPop));
   }
   const hard = mode === 'all' ? t('ctl.finalTest') : t('ctl.extreme');
   fields.push(`<div class="field"><span class="label">${esc(t('ctl.difficulty'))}</span><label class="switch"><input type="checkbox" id="extremeChk" ${P.extreme ? 'checked' : ''}><span class="knob"></span>${esc(hard)}</label></div>`);
@@ -52,16 +56,16 @@ function renderSetup(sub) {
   const mega = sub === 'mega', mode = mega ? null : modeOf(sub), oneMode = !mega && MODES[sub].length === 1, pl = pool(P.region);
   const opts = setupOptions(sub, mode, pl);
   const subject = s => `<button type="button" class="subject ${s === 'mega' ? 'wide' : ''}" data-v="${s}" aria-pressed="${s === sub}">${esc(t('tab.' + s))}${s === 'mega' ? ` <small>${esc(P.religion ? t('mega.tagRel') : t('mega.tag'))}</small>` : ''}</button>`;
-  const desc = mega ? megaDesc() : `${esc(P.extreme ? modeDescX(mode) : modeDesc(mode))}${sub === 'map' ? '' : ' ' + esc(t('quiz.after'))}`;
+  const desc = mega ? megaDesc() : `${esc(P.extreme ? modeDescX(mode) : modeDesc(mode))}${sub === 'map' || sub === 'pop' ? '' : ' ' + esc(t('quiz.after'))}`;
   const side = mega ? `${esc(t('mega.inRegion'))}: <b>${pl.length}</b>` : `${esc(t('ctl.knownHere'))}: <b>${pl.filter(c => mastered(skillOf(sub), c.code)).length} / ${pl.length}</b>`;
   view.innerHTML = `<div class="setup"><div><section class="card setupcard">
-      <div class="subjects" id="subjectSeg" role="group" aria-label="${esc(t('ctl.subject'))}">${[...subjects(), 'mega'].map(subject).join('')}</div>
+      <div class="subjects ${subjects().length > 4 ? 'many' : ''}" id="subjectSeg" role="group" aria-label="${esc(t('ctl.subject'))}">${[...subjects(), 'mega'].map(subject).join('')}</div>
       <label class="field"><span class="label">${esc(t('ctl.region'))}</span>${regionSelect('regionSel', P.region)}</label>
       ${mega || oneMode ? '' : `<div class="field"><span class="label">${esc(t('ctl.mode'))}</span><div class="seg" id="modeSeg">${MODES[sub].map(x => `<button type="button" data-v="${x.id}" aria-pressed="${x.id === mode}">${esc(modeLabel(x.id))}</button>`).join('')}</div></div>`}
       <p class="muted setupdesc">${desc}</p>
       <button class="btn primary big" id="startBtn">${esc(t('btn.start'))}</button>
       <details class="more" id="moreOpts" ${moreOpen ? 'open' : ''}><summary><span class="moretitle">${esc(t('opt.more'))}</span><span class="optsum" id="optSum">${esc(opts.summary)}</span></summary><div class="morebody">${opts.fields}</div></details>
-    </section>${relSwitch()}</div>
+    </section>${expansionSwitches()}</div>
     <div><div class="maphost side" id="mapHost"></div><div class="sidecap">${side}</div></div></div>`;
   const set = (k, v) => { setPref(k, v); render(); };
   const onSeg = (id, key) => { const el = $(id); if (el) el.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) set(key, b.dataset.v); }; };
@@ -69,7 +73,8 @@ function renderSetup(sub) {
   $('#regionSel').onchange = e => set('region', e.target.value);
   $('#extremeChk').onchange = e => set('extreme', e.target.checked);
   if (mega) $('#megaMapChk').onchange = e => set('megaMap', e.target.checked);
-  bindRelSwitch();
+  if ($('#megaPopChk')) $('#megaPopChk').onchange = e => set('megaPop', e.target.checked);
+  bindExpansions();
   $('#moreOpts').ontoggle = e => { moreOpen = e.target.open; };
   WM.mount($('#mapHost'), { hover: false });
   WM.setRegion(P.region); WM.clear(); WM.fitRegion();
@@ -93,6 +98,7 @@ function newSession(tab, queue) {
     found: new Set(),
   };
   if (mode === 'all') session.queue = pool(P.region).map(c => c.code);
+  if (mode === 'cmp') Object.assign(session, { queue: comparePairs(P.region, P.extreme), streak: 0, bestStreak: 0 }); // pairs of countries
 }
 function current() { return session && BY[session.queue[session.i]]; }
 function counters() {
@@ -214,7 +220,7 @@ function failCurrent(gaveUp, clicked) {
     WM.set(c.code, 's-bad pulse'); WM.focus(c.code, 0.3);
   }
   const pre = clicked ? t('ans.thatsX', { x: esc(cn(BY[clicked])) }) + ' ' : '';
-  note(`${pre}${s.mode === 'find' ? t('map.isHere', { c: esc(cn(c)) }) : s.mode === 'c2r' ? t('ans.answerIs', { x: esc(relStr(c)) }) : t('map.itsX', { c: esc(cn(c)) })} <button class="btn" id="nextBtn">${esc(t('btn.next'))}</button>`, 'bad');
+  note(`${pre}${s.mode === 'find' ? t('map.isHere', { c: esc(cn(c)) }) : s.skill === 'rel' || s.skill === 'pop' ? t('ans.answerIs', { x: esc(itemAnswer(s.skill, c)) }) : t('map.itsX', { c: esc(cn(c)) })} <button class="btn" id="nextBtn">${esc(t('btn.next'))}</button>`, 'bad');
   if (s.tab !== 'map') showReveal(c, false);
   const nb = $('#nextBtn'); if (nb) nb.focus();
   bindNext();
@@ -291,9 +297,17 @@ function answerReligion(value, c) {
   inp.disabled = true;
   resolve(c, v.ok, v.ok ? (v.close ? t('ans.accepted', { x: esc(relStr(c)) }) : '') : relWhy(v));
 }
+function answerPopulation(value, c) {
+  const s = session, v = judgePopulation(value, c, s.extreme); if (!v) return;
+  if (v.ask) { popFix(); note(esc(v.ask), 'ok'); return; }
+  if (!v.ok && !s.extreme && s.tries === 0) { s.tries++; popFix(); $('#typeIn').select(); note(`${esc(t('ans.notQuite'))} ${esc(t('ans.oneMore'))}`, 'bad'); return; }
+  $('#typeIn').disabled = true;
+  resolve(c, v.ok, v.ok ? popRight(v.value, c) : esc(popDiff(v.value, c)));
+}
 function answerTyped(value, c) {
   const s = session; if (!value.trim()) return;
   if (s.mode === 'c2r') return answerReligion(value, c);
+  if (s.mode === 'c2p') return answerPopulation(value, c);
   const kind = (s.mode === 'c2cap') ? 'cap' : 'country';
   const v = kind === 'cap' ? judge(value, c._caps, capIndex, c.code) : judge(value, c._names, nameIndex, c.code);
   if (v === null) return;
@@ -315,7 +329,7 @@ function resolve(c, ok, extra) {
   const rec = record(s.skill, c.code, firstTry, { confused: ok ? null : s.lastConf });
   if (firstTry) s.right++; else s.misses.push(c.code);
   if (s.tab === 'map') paintResult(c.code, ok ? (firstTry ? 's-good' : 's-ok') : 's-bad');
-  const answerText = s.mode === 'c2cap' ? capStr(c) : s.mode === 'c2r' ? relStr(c) : cn(c);
+  const answerText = s.mode === 'c2cap' ? capStr(c) : s.skill === 'rel' || s.skill === 'pop' ? itemAnswer(s.skill, c) : cn(c);
   const msg = ok ? `${esc(firstTry ? t('ans.correct') : t('ans.second'))} ${extra || ''}` : `${extra || ''} ${s.lastWhy ? s.lastWhy + ' ' : ''}${t('ans.answerIs', { x: esc(answerText) })}`;
   const typedWrong = !ok && s.answer === 'type' && s.mode !== 'c2f';
   note(`${msg} <button class="btn" id="nextBtn">${esc(t('btn.next'))}</button>${typedWrong ? ` <button class="linkbtn" id="overBtn">${esc(t('btn.iWasRight'))}</button>` : ''}`, ok ? (firstTry ? 'good' : 'ok') : 'bad');
@@ -340,9 +354,9 @@ function renderQuizRound(tab) {
     let q = '';
     if (mode === 'f2c') q = `<div class="ask">${esc(t('quiz.whichCountry'))}</div><img class="flagbig" src="${c.flag}" alt="${esc(t('alt.flagIdentify'))}">`;
     if (mode === 'c2f') q = `<div class="ask">${esc(t('quiz.pickFlag'))}</div><div class="big">${esc(cn(c))}</div>`;
-    if (mode === 'c2cap' || mode === 'c2r') q = `<div class="ask">${esc(mode === 'c2r' ? relAsk(c) : t('quiz.whatCapital'))}</div><div class="big">${esc(cn(c))}</div>${session.extreme ? '' : `<img src="${c.flag}" alt="" style="height:40px;border:1px solid var(--line);border-radius:2px">`}`;
+    if (mode === 'c2cap' || mode === 'c2r' || tab === 'pop') q = `<div class="ask">${esc(tab === 'pop' ? t('pop.ask') : mode === 'c2r' ? relAsk(c) : t('quiz.whatCapital'))}</div><div class="big">${esc(cn(c))}</div>${session.extreme ? '' : `<img src="${c.flag}" alt="" style="height:40px;border:1px solid var(--line);border-radius:2px">`}`;
     if (mode === 'cap2c') q = `<div class="ask">${esc(t('quiz.whichHasCap'))}</div><div class="big">${esc(cap0(c))}</div>`;
-    const input = mode === 'c2f' ? `<div class="choices" id="choices"></div>` : mode === 'c2r' && !typed ? `<div id="relBox"></div>` : typed
+    const input = mode === 'c2f' ? `<div class="choices" id="choices"></div>` : mode === 'c2r' && !typed ? `<div id="relBox"></div>` : mode === 'c2p' ? popInput(t('btn.check')) : mode === 'p4' ? `<div class="choices" id="choices" data-pop></div><div style="margin-top:8px">${popSource()}</div>` : typed
       ? `<div class="typebar"><input id="typeIn" ${mode === 'c2r' ? 'data-rel ' : ''}autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(mode === 'c2r' ? relPlaceholder(c) : mode === 'c2cap' ? t('ph.capital') : t('ph.country'))}" aria-label="${esc(t('aria.answer'))}"><button class="btn primary" id="submitBtn">${esc(t('btn.check'))}</button></div>`
       : `<div class="choices" id="choices"></div>`;
     card = `<div class="cardtop"><div></div>${counters()}</div>${q}${input}<div class="note" id="note" style="margin-top:10px"></div><div id="reveal"></div><div class="actions" style="margin-top:12px"><button class="btn" id="skipBtn">${esc(t('btn.showMe'))}</button><button class="btn danger" id="endBtn">${esc(t('btn.end'))}</button></div>`;
@@ -361,6 +375,8 @@ function renderQuizRound(tab) {
   $('#skipBtn').onclick = () => failCurrent(true);
   const c = current();
   if (mode === 'c2f') return renderChoices($('#choices'), c, 'flagpick');
+  if (mode === 'c2p') return bindPopInput(value => { if (session.locked) nextQ(); else answerTyped(value, c); });
+  if (mode === 'p4') return popChoices($('#choices'), c, ok => resolve(c, ok, ''));
   if (session.answer === 'type') {
     const inp = $('#typeIn'); inp.focus();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (session.locked) nextQ(); else answerTyped(inp.value, c); } };
@@ -373,7 +389,7 @@ function renderQuizRound(tab) {
   else renderChoices($('#choices'), c, mode === 'c2cap' ? 'cap' : 'name');
 }
 function showReveal(c, ok) {
-  const r = $('#reveal'); if (r) r.innerHTML = factBox(c, session.skill === 'rel' ? relFact(c) : '');
+  const r = $('#reveal'); if (r) r.innerHTML = factBox(c, session.skill === 'rel' ? relFact(c) : session.skill === 'pop' ? popFact(c, !$('.popsrc')) : '');
   WM.set(c.code, ok ? 's-good' : 's-bad pulse'); WM.focus(c.code, 0.22);
   const sc = $('#sidecap'); if (sc) sc.textContent = cn(c);
   const sk = $('#skipBtn'); if (sk) sk.hidden = true;

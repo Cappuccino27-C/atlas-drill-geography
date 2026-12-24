@@ -1,8 +1,8 @@
 /* ---------- MEGA ---------- */
-// One country at a time, from memory: name it -> its capital -> its flag (-> its religions, with the Religion Expansion) (-> optionally click it on the map).
+// One country at a time, from memory: name it -> its capital -> its flag (-> its religions, with the Religion Expansion) (-> optionally its population, with the Population Expansion) (-> optionally click it on the map).
 function megaStart() {
   session = {
-    tab: 'mega', mode: 'mega', region: P.region, extreme: P.extreme, withMap: P.megaMap, withRel: !!P.religion,
+    tab: 'mega', mode: 'mega', region: P.region, extreme: P.extreme, withMap: P.megaMap, withRel: !!P.religion, withPop: !!(P.population && P.megaPop),
     queue: pool(P.region).map(c => c.code), done: {}, order: [], cur: null, step: 'name',
     t0: Date.now(), phase: 'run', paint: {},
   };
@@ -11,10 +11,10 @@ function megaStart() {
 function megaFind(input) { return findCountry(input, session.queue); }
 function megaCounters() {
   const s = session; const done = Object.values(s.done);
-  return `<div class="counters"><span>${esc(t('c.countries'))}<b id="mCount">${done.length}/${s.queue.length}</b></span><span>${esc(t('c.capitals'))}<b id="mCap">${done.filter(d => d.cap).length}</b></span><span>${esc(t('c.flags'))}<b id="mFlag">${done.filter(d => d.flag).length}</b></span>${s.withRel ? `<span>${esc(t('c.rel'))}<b id="mRel">${done.filter(d => d.rel).length}</b></span>` : ''}<span>${esc(t('c.time'))}<b id="clock">${fmtTime(Date.now() - s.t0)}</b></span></div>`;
+  return `<div class="counters"><span>${esc(t('c.countries'))}<b id="mCount">${done.length}/${s.queue.length}</b></span><span>${esc(t('c.capitals'))}<b id="mCap">${done.filter(d => d.cap).length}</b></span><span>${esc(t('c.flags'))}<b id="mFlag">${done.filter(d => d.flag).length}</b></span>${s.withRel ? `<span>${esc(t('c.rel'))}<b id="mRel">${done.filter(d => d.rel).length}</b></span>` : ''}${s.withPop ? `<span>${esc(t('c.pop'))}<b id="mPop">${done.filter(d => d.pop).length}</b></span>` : ''}<span>${esc(t('c.time'))}<b id="clock">${fmtTime(Date.now() - s.t0)}</b></span></div>`;
 }
 function megaDesc() {
-  const steps = [t('mega.s1'), t('mega.s2'), t('mega.s3')].concat(P.religion ? [t('mega.s5')] : [], P.megaMap ? [t('mega.s4')] : []);
+  const steps = [t('mega.s1'), t('mega.s2'), t('mega.s3')].concat(P.religion ? [t('mega.s5')] : [], P.population && P.megaPop ? [t('mega.s6')] : [], P.megaMap ? [t('mega.s4')] : []);
   return `${esc(t('mega.desc1'))} ${steps.map((x, i) => `<b>${i + 1}.</b> ${esc(x)}`).join(' ')}. ${esc(t('mega.desc2'))} ${esc(P.extreme ? t('mega.descX') : t('mega.descN'))}`;
 }
 function renderMega() {
@@ -50,7 +50,7 @@ function renderMega() {
   megaStep();
 }
 function megaClass(d) {
-  const parts = [d.cap, d.flag].concat(d.rel === undefined ? [] : [d.rel], d.map === undefined ? [] : [d.map]);
+  const parts = [d.cap, d.flag].concat(d.rel === undefined ? [] : [d.rel], d.pop === undefined ? [] : [d.pop], d.map === undefined ? [] : [d.map]);
   const n = parts.filter(Boolean).length;
   return n === parts.length ? 's-good' : n === 0 ? 's-bad' : 's-ok';
 }
@@ -88,8 +88,13 @@ function megaStep(msg, msgCls) {
     const go = () => megaRel(inp.value);
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
     $('#submitBtn').onclick = go;
+  } else if (s.step === 'pop') {
+    q.innerHTML = `<div class="ask">${esc(t('mega.stepPop', { k: s.withRel ? 5 : 4 }))}</div><div class="big">${esc(cn(c))}</div>${lastLine}`;
+    box.innerHTML = popInput(t('btn.enter'), `<button class="btn" id="popSkip">${esc(t('btn.dontKnowShort'))}</button>`);
+    bindPopInput(value => megaPop(value));
+    $('#popSkip').onclick = () => megaPop('', true);
   } else if (s.step === 'map') {
-    q.innerHTML = `<div class="ask">${esc(t('mega.step4', { k: s.withRel ? 5 : 4 }))}</div><div class="big">${esc(cn(c))}</div>${lastLine}`;
+    q.innerHTML = `<div class="ask">${esc(t('mega.step4', { k: 4 + (s.withRel ? 1 : 0) + (s.withPop ? 1 : 0) }))}</div><div class="big">${esc(cn(c))}</div>${lastLine}`;
     box.innerHTML = `<div class="typebar"><button class="btn" id="mapSkip">${esc(t('mega.dontKnowWhere'))}</button></div>`;
     $('#mapSkip').onclick = () => megaMapClick(null);
   }
@@ -137,19 +142,29 @@ function megaFlag(code) {
   const msg = ok ? esc(t('mega.flagOk')) : t('mega.flagWrong', { x: esc(cn(BY[code])) });
   megaNote(ok ? msg : msg + versusFlags(c, BY[code]), ok ? 'good' : 'bad');
   setTimeout(() => {
-    if (session !== s) return;
-    if (s.withRel) { s.step = 'rel'; megaStep(msg, ok ? 'good' : 'bad'); }
-    else if (s.withMap) { s.step = 'map'; megaStep(msg, ok ? 'good' : 'bad'); }
-    else megaComplete(msg);
+    if (session !== s || s.phase !== 'run') return; // the round was ended meanwhile
+    megaNext(msg, ok);
   }, ok ? 550 : 2200);
+}
+// After the flag: religion, population and map, each only when it is part of this round
+function megaNext(msg, ok, lastCls) {
+  const s = session, steps = ['flag', s.withRel && 'rel', s.withPop && 'pop', s.withMap && 'map'].filter(Boolean);
+  const next = steps[steps.indexOf(s.step) + 1];
+  if (next) { s.step = next; megaStep(msg, ok ? 'good' : 'bad'); } else megaComplete(msg, lastCls);
+}
+function megaPop(value, skip) {
+  const s = session, c = BY[s.cur.code], v = skip ? { ok: false } : judgePopulation(value, c, s.extreme); if (!v) return;
+  if (v.ask) { popFix(); megaNote(esc(v.ask), 'ok'); return; }
+  s.cur.pop = v.ok; record('pop', c.code, v.ok);
+  const msg = v.ok ? `${esc(t('mega.popOk'))} ${popRight(v.value, c)}` : `${skip ? '' : esc(popDiff(v.value, c)) + ' '}${t('mega.popWrong', { c: esc(cn(c)), x: esc(popStr(c)) })}`;
+  megaNext(`${msg} (${popSource()})`, v.ok, 'show');
 }
 function megaRel(value, skip) {
   const s = session, c = BY[s.cur.code], v = skip ? { ok: false } : readReligions(value, c); if (!v) return;
   if (v.branch) { shake($('#typeIn')); megaNote(relBranchText(), 'ok'); return; }
   s.cur.rel = v.ok; record('rel', c.code, v.ok);
   const msg = `${v.ok ? t('mega.relOk', { x: esc(relStr(c)) }) : `${skip ? '' : relWhy(v) + ' '}${t('mega.relWrong', { c: esc(cn(c)), x: esc(relStr(c)) })}`} ${relInfo(c)}`;
-  if (s.withMap) { s.step = 'map'; megaStep(msg, v.ok ? 'good' : 'bad'); }
-  else megaComplete(msg, 'show');
+  megaNext(msg, v.ok, 'show');
 }
 function megaMapClick(code) {
   const s = session; if (!s || s.phase !== 'run' || s.step !== 'map') return;
@@ -160,7 +175,7 @@ function megaMapClick(code) {
 }
 function megaComplete(lastMsg, lastCls) {
   const s = session; const cur = s.cur; const c = BY[cur.code];
-  s.done[cur.code] = { cap: cur.cap, flag: cur.flag, rel: s.withRel ? cur.rel : undefined, map: s.withMap ? cur.map : undefined, capSaid: cur.capSaid };
+  s.done[cur.code] = { cap: cur.cap, flag: cur.flag, rel: s.withRel ? cur.rel : undefined, pop: s.withPop ? cur.pop : undefined, map: s.withMap ? cur.map : undefined, capSaid: cur.capSaid };
   s.order.push(cur.code);
   const cls = megaClass(s.done[cur.code]);
   s.paint[cur.code] = cls;
@@ -170,10 +185,11 @@ function megaComplete(lastMsg, lastCls) {
   $('#mCap').textContent = done.filter(d => d.cap).length;
   $('#mFlag').textContent = done.filter(d => d.flag).length;
   if (s.withRel) $('#mRel').textContent = done.filter(d => d.rel).length;
+  if (s.withPop) $('#mPop').textContent = done.filter(d => d.pop).length;
   s.cur = null; s.step = 'name';
   if (done.length === s.queue.length) return megaFinish();
   const mark = x => x ? '✓' : '✗';
-  const summary = `${esc(cn(c))}: ${esc(t('mega.sumCap'))} ${mark(cur.cap)} · ${esc(t('mega.sumFlag'))} ${mark(cur.flag)}${s.withRel ? ` · ${esc(t('mega.sumRel'))} ${mark(cur.rel)}` : ''}${s.withMap ? ` · ${esc(t('mega.sumMap'))} ${mark(cur.map)}` : ''}`;
+  const summary = `${esc(cn(c))}: ${esc(t('mega.sumCap'))} ${mark(cur.cap)} · ${esc(t('mega.sumFlag'))} ${mark(cur.flag)}${s.withRel ? ` · ${esc(t('mega.sumRel'))} ${mark(cur.rel)}` : ''}${s.withPop ? ` · ${esc(t('mega.sumPop'))} ${mark(cur.pop)}` : ''}${s.withMap ? ` · ${esc(t('mega.sumMap'))} ${mark(cur.map)}` : ''}`;
   megaStep(`${lastMsg && (lastCls === 'bad' || lastCls === 'show') ? lastMsg + ' ' : ''}${t('mega.doneWith', { x: summary })}`, cls === 's-good' ? 'good' : cls === 's-ok' ? 'ok' : 'bad');
 }
 function megaFinish() {
@@ -182,6 +198,7 @@ function megaFinish() {
   const key = ['mega', s.region, s.extreme ? 'x' : 'n'].join('|');
   const res = { n: done.length, total: s.queue.length, cap: done.filter(d => d.cap).length, flag: done.filter(d => d.flag).length, ms: s.ms, t: Date.now() };
   if (s.withRel) res.rel = done.filter(d => d.rel).length; // shown, but not part of the score, so best runs stay comparable
+  if (s.withPop) res.pop = done.filter(d => d.pop).length; // same here
   const score = r => r.n + r.cap + r.flag;
   s.prevBest = store.best[key];
   if (!s.prevBest || score(res) > score(s.prevBest) || (score(res) === score(s.prevBest) && res.ms < s.prevBest.ms)) { store.best[key] = res; s.newBest = true; }
@@ -193,14 +210,16 @@ function megaResults() {
   const capWrong = s.order.filter(c => !s.done[c].cap), flagWrong = s.order.filter(c => !s.done[c].flag);
   const mapWrong = s.withMap ? s.order.filter(c => !s.done[c].map) : [];
   const relWrong = s.withRel ? s.order.filter(c => !s.done[c].rel) : [];
+  const popWrong = s.withPop ? s.order.filter(c => !s.done[c].pop) : [];
   const chips = (list, fn) => `<div class="misslist">${list.map(code => { const c = BY[code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))}${fn ? ` <small>${fn(code)}</small>` : ''}</span>`; }).join('')}</div>`;
   const pb = s.newBest ? `<span class="pill m3">${esc(t('pill.newBest'))}</span>` : '';
   return `<div class="big">${esc(t('mega.res.big', { x: done.length, y: s.queue.length }))}</div>
-    <div class="desc">${esc(t('c.capitals'))} ${done.filter(d => d.cap).length}/${done.length} · ${esc(t('c.flags'))} ${done.filter(d => d.flag).length}/${done.length}${s.withRel ? ` · ${esc(t('c.rel'))} ${done.filter(d => d.rel).length}/${done.length}` : ''}${s.withMap ? ` · ${esc(t('tab.map'))} ${done.filter(d => d.map).length}/${done.length}` : ''} · ${fmtTime(s.ms)} · ${esc(regionLabel(s.region))}${s.extreme ? ' · ' + esc(t('res.extreme')) : ''}${s.hints ? ' · ' + esc(t('res.hints', { n: s.hints })) : ''} ${pb}</div>
+    <div class="desc">${esc(t('c.capitals'))} ${done.filter(d => d.cap).length}/${done.length} · ${esc(t('c.flags'))} ${done.filter(d => d.flag).length}/${done.length}${s.withRel ? ` · ${esc(t('c.rel'))} ${done.filter(d => d.rel).length}/${done.length}` : ''}${s.withPop ? ` · ${esc(t('c.pop'))} ${done.filter(d => d.pop).length}/${done.length}` : ''}${s.withMap ? ` · ${esc(t('tab.map'))} ${done.filter(d => d.map).length}/${done.length}` : ''} · ${fmtTime(s.ms)} · ${esc(regionLabel(s.region))}${s.extreme ? ' · ' + esc(t('res.extreme')) : ''}${s.hints ? ' · ' + esc(t('res.hints', { n: s.hints })) : ''} ${pb}</div>
     ${missing.length ? `<div class="results"><h3>${esc(t('mega.res.never', { n: missing.length }))}</h3>${chips(missing, code => '· ' + esc(cap0(BY[code])))}</div>` : ''}
     ${capWrong.length ? `<div class="results"><h3>${esc(t('mega.res.capWrong', { n: capWrong.length }))}</h3>${chips(capWrong, code => '· ' + (s.done[code].capSaid === null ? esc(t('mega.res.skipped', { x: cap0(BY[code]) })) : esc(t('mega.res.said', { a: s.done[code].capSaid, x: cap0(BY[code]) }))))}</div>` : ''}
     ${flagWrong.length ? `<div class="results"><h3>${esc(t('mega.res.flagWrong', { n: flagWrong.length }))}</h3>${chips(flagWrong)}</div>` : ''}
     ${relWrong.length ? `<div class="results"><h3>${esc(t('mega.res.relWrong', { n: relWrong.length }))}</h3>${chips(relWrong, code => '· ' + esc(relStr(BY[code])))}</div>` : ''}
+    ${popWrong.length ? `<div class="results"><h3>${esc(t('mega.res.popWrong', { n: popWrong.length }))}</h3>${chips(popWrong, code => '· ' + esc(popStr(BY[code])))}${popSource()}</div>` : ''}
     ${mapWrong.length ? `<div class="results"><h3>${esc(t('mega.res.mapWrong', { n: mapWrong.length }))}</h3>${chips(mapWrong)}</div>` : ''}`;
 }
 document.addEventListener('keydown', e => {

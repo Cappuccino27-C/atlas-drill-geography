@@ -85,16 +85,3 @@ function relPicker(box, c, onDone) {
     ok.parentElement.remove();
   };
 }
-
-/* the switch, in Practice and in Progress */
-const relSwitch = () => `<div class="relbox"><label class="switch"><input type="checkbox" id="relChk" ${P.religion ? 'checked' : ''}><span class="knob knob-blue"></span>${esc(t('exp.title'))}</label><p class="muted small">${esc(t(P.religion ? 'exp.on' : 'exp.off'))}</p></div>`;
-function bindRelSwitch() {
-  $('#relChk').onchange = e => {
-    setPref('religion', e.target.checked);
-    if (!P.religion) { // nothing may keep pointing at what is now hidden; the progress itself is not touched
-      if (P.subject === 'rel') setPref('subject', P_DEFAULT.subject);
-      if (P.progSkill === 'rel') setPref('progSkill', P_DEFAULT.progSkill);
-    }
-    render(); $('#relChk').focus({ preventScroll: true });
-  };
-}
