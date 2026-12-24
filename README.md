@@ -38,6 +38,7 @@ No fim do separador **Progresso** tens **Exportar progresso** (descarrega um `.j
 - **Explorar**: explora o mapa, pesquisa países e capitais, vê vizinhos e bandeiras parecidas, com modo de autoteste.
 - **Progresso**: níveis por competência e por grupo, mapa do que sabes, melhores resultados, confusões frequentes.
 - **Modo Extremo**: uma só tentativa, respostas escritas, sem cores nem dicas.
+- **Expansão Religião** (opcional, desligada de início): aprende as religiões que mais pessoas seguem em cada país, não a oficial. Liga-se em **Praticar** ou em **Progresso** e entra em Aprender, Revisão, Praticar, Mega, Explorar e Progresso. Não altera o que já aprendeste, e desligá-la guarda o progresso.
 
 ### Compilar a partir do código
 
@@ -49,13 +50,14 @@ npm run build     # gera dist/atlas-drill.html
 npm test          # testes de ponta a ponta com Playwright (npx playwright install chromium, na primeira vez)
 ```
 
-O `build` gera os dados dos países (`build-data.js`), empacota o código com esbuild e junta tudo, com as fontes e os ícones, no `template.html`.
+O `build` gera os dados dos países (`build-data.js`, com as religiões de `religions.json`), empacota o código com esbuild e junta tudo, com as fontes e os ícones, no `template.html`.
 
 ### Licença e créditos dos dados
 
 O código é **MIT** (ver [LICENSE](LICENSE)). Os dados e as bibliotecas mantêm as licenças originais, descritas em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
 
 - países, capitais e traduções: [mledoze/countries](https://github.com/mledoze/countries) (pacote `world-countries`), **ODbL 1.0**, com atribuição;
+- religiões: arquivo do [CIA World Factbook](https://github.com/factbook/factbook.json) (domínio público). São **estimativas**, com o ano indicado na app. Conta a religião maior e qualquer outra com pelo menos metade da percentagem dela, no máximo 3. Em 31 países a resposta foi revista com uma segunda fonte, indicada em [religions.json](religions.json);
 - mapa: [Natural Earth](https://www.naturalearthdata.com/) (domínio público) através de `world-atlas` (ISC);
 - bandeiras: `country-flag-icons` (MIT); mapas e interação: d3 e topojson (ISC);
 - fontes Barlow Condensed, Public Sans e JetBrains Mono: SIL OFL 1.1.
@@ -98,6 +100,7 @@ At the end of the **Progress** tab you will find **Export progress** (downloads 
 - **Explore**: explore the map, search countries and capitals, see neighbours and look-alike flags, with a self-test mode.
 - **Progress**: levels per skill and per group, a map of what you know, best runs, frequent mix-ups.
 - **Extreme mode**: one try only, typed answers, no colours and no hints.
+- **Religion Expansion** (optional, off by default): learn the religions most people follow in each country, not the official one. Switch it on in **Practice** or **Progress** and it joins Learn, Review, Practice, Mega, Explore and Progress. It does not change what you have already learned, and switching it off keeps your progress.
 
 ### Build from source
 
@@ -109,13 +112,14 @@ npm run build     # produces dist/atlas-drill.html
 npm test          # end-to-end tests with Playwright (run npx playwright install chromium the first time)
 ```
 
-The build generates the country data (`build-data.js`), bundles the code with esbuild and puts everything, with the fonts and icons, into `template.html`.
+The build generates the country data (`build-data.js`, with the religions from `religions.json`), bundles the code with esbuild and puts everything, with the fonts and icons, into `template.html`.
 
 ### License and data credits
 
 The code is **MIT** (see [LICENSE](LICENSE)). The data and libraries keep their original licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
 
 - countries, capitals and translations: [mledoze/countries](https://github.com/mledoze/countries) (`world-countries` package), **ODbL 1.0**, attribution required;
+- religions: archived [CIA World Factbook](https://github.com/factbook/factbook.json) (public domain). They are **estimates**, and the app shows the year. The largest religion counts, plus any other with at least half its share, up to 3. In 31 countries the answer was checked against a second source, named in [religions.json](religions.json);
 - map: [Natural Earth](https://www.naturalearthdata.com/) (public domain) via `world-atlas` (ISC);
 - flags: `country-flag-icons` (MIT); map and interaction: d3 and topojson (ISC);
 - fonts Barlow Condensed, Public Sans and JetBrains Mono: SIL OFL 1.1.

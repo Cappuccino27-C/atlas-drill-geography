@@ -55,8 +55,8 @@ function versusFlags(a, b) {
   const tip = flagTip(a.code, b.code);
   return `<div class="versus"><figure>${flagImg(a, 54)}<figcaption>${esc(cn(a))}</figcaption></figure><span>${esc(t('vs'))}</span><figure>${flagImg(b, 54)}<figcaption>${esc(cn(b))}</figcaption></figure></div>${tip ? `<p class="tip2">${esc(tip)}</p>` : ''}`;
 }
-function missChips(list, withCap) {
-  return `<div class="misslist">${list.map(code => { const c = BY[code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))}${withCap ? ` <small>· ${esc(cap0(c))}</small>` : ''}</span>`; }).join('')}</div>`;
+function missChips(list, skill) {
+  return `<div class="misslist">${list.map(code => { const c = BY[code]; return `<span class="miss"><img src="${c.flag}" alt="">${esc(cn(c))}${skill === 'cap' ? ` <small>· ${esc(cap0(c))}</small>` : skill === 'rel' ? ` <small>· ${esc(relStr(c))}</small>` : ''}</span>`; }).join('')}</div>`;
 }
 // Hints for recall modes: a country you haven't named yet, described by its neighbours, then its first letter, then its capital
 function makeHint(poolCodes, done) {

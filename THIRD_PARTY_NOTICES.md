@@ -11,8 +11,11 @@ Atlas Drill's own source code (everything in `src/`, `build.js`, `build-data.js`
 | [world-countries](https://github.com/mledoze/countries) 5.1.0 (Mohammed Le Doze) | Country list, names, translations, capitals, borders, coordinates | **ODbL 1.0**, [opendatacommons.org/licenses/odbl/1.0](https://opendatacommons.org/licenses/odbl/1.0/) |
 | [world-atlas](https://github.com/topojson/world-atlas) 2.0.2 (Mike Bostock), a TopoJSON repackaging of [Natural Earth](https://www.naturalearthdata.com/) | Country shapes on the map | Package: ISC. Natural Earth data: public domain |
 | [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) 1.6.20 (catamphetamine) | Flag images | MIT |
+| CIA World Factbook, "People and Society: Religions", through the archive [factbook/factbook.json](https://github.com/factbook/factbook.json) (commit `144d6977`) | Dominant religions of each country (`religions.json`, Religion Expansion) | Public domain (work of the United States government) |
 
 **Attribution required by the ODbL:** *Contains information from the "countries" database by Mohammed Le Doze (mledoze/countries), made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1.0/).* The country data embedded in `atlas-drill.html` (names, aliases, capitals, neighbours, Portuguese translations) is derived from that database and stays under the ODbL: if you publish a modified version of that data, you must credit the source, offer the derived database under the ODbL and keep it open. The ODbL does not apply to the flag images (see the note in the `world-countries` README) or to the program code.
+
+The World Factbook was discontinued in February 2026; `religions.json` keeps its original wording and year for each country. Where that source was missing, unclear or doubtful (31 countries), the entry also names the second source it was checked against, such as Pew Research Center, national censuses or the US Department of State. Only facts were taken from those sources, not text. The figures are estimates, and their use here does not imply endorsement by the CIA or any other source.
 
 Natural Earth asks for no attribution, but its work deserves a mention: "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."
 

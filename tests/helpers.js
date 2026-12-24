@@ -14,9 +14,10 @@ for (const c of GEO.countries) { BY_NAME.set(c.name, c); BY_NAME.set(c.namePt, c
 
 
 // Plays one "Learn" session from the Today tab, answering everything correctly, until the results card shows.
-async function playLearn(page, groupId) {
+// relAnswer(code): what to type for the religion of a country, when the Religion Expansion is on
+async function playLearn(page, groupId, { relAnswer } = {}) {
   await page.click(`[data-learn="${groupId}"]`);
-  for (let step = 0; step < 80; step++) {
+  for (let step = 0; step < 120; step++) {
     await page.waitForSelector('.resultcard, #qcard #nextBtn, #qcard #dkBtn');
     if (await page.locator('.resultcard').count()) return;
     const kind = await page.evaluate(() => {
@@ -27,6 +28,7 @@ async function playLearn(page, groupId) {
       if (flagImg) return { type: 'flag', typed, src: flagImg.getAttribute('src') };
       const big = q.querySelector('.big');
       const name = big ? big.textContent.trim() : '';
+      if (q.querySelector('#relChoices, #typeIn[data-rel]')) return { type: 'rel', typed, name };
       if (big && big.querySelector('img.fi')) return { type: 'cap', typed, name };
       return { type: 'map', name };
     });
@@ -38,6 +40,10 @@ async function playLearn(page, groupId) {
       const c = BY_FLAG.get(kind.src);
       if (kind.typed) { await page.fill('#typeIn', c.name); await page.press('#typeIn', 'Enter'); }
       else await page.click(`#choices .choice[data-c="${c.code}"]`);
+    } else if (kind.type === 'rel') {
+      const c = BY_NAME.get(kind.name);
+      if (kind.typed) { await page.fill('#typeIn', relAnswer(c.code)); await page.press('#typeIn', 'Enter'); }
+      else { for (const r of c.rel.r) await page.click(`#relChoices [data-r="${r}"]`); await page.click('#relOk'); }
     } else {
       const c = BY_NAME.get(kind.name);
       if (kind.typed) { await page.fill('#typeIn', c.caps[0]); await page.press('#typeIn', 'Enter'); }
